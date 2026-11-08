@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+
+# Raw GTFS feed is about 200 MB. Source and hash are recorded in
+# data/gtfs_processed/manifest.json.
+data/gtfs_raw/
+.claude/

@@ -1,0 +1,129 @@
+{
+  "feed": {
+    "source": "https://github.com/Vonter/bmtc-gtfs (unofficial, from the Namma BMTC app)",
+    "licence": "ODbL 1.0",
+    "feed_version": "20260907",
+    "zip_sha256": "b5fe4a8e05495f719e4c8f16452dc6c4820f342b5414c3fb51e19687b5ea3333"
+  },
+  "summary": {
+    "unique_physical_stops": 181,
+    "directional_stop_visits": 248,
+    "stops_used_in_both_directions": 32,
+    "routes": [
+      {
+        "route_key": "R1",
+        "route_id": "1097",
+        "route_short_name": "V-335E",
+        "route_long_name": "Kadugodi Bus Station ⇔ Kempegowda Bus Station",
+        "peak_trips_in_progress": 21,
+        "peak_time": "09:00",
+        "legs": [
+          {
+            "route_id": "1097",
+            "direction_id": 0,
+            "trip_id": "4759",
+            "shape_id": "V-335E UP",
+            "trip_headsign": "Kadugodi Bus Station",
+            "num_stops": 46,
+            "leg_length_m": 30189.98,
+            "trips_per_day": 62,
+            "avg_trip_min": 96.4,
+            "max_off_shape_m": 74.7,
+            "feed_shape_length_m": 30228.5,
+            "computed_shape_length_m": 30190.0
+          },
+          {
+            "route_id": "1097",
+            "direction_id": 1,
+            "trip_id": "4821",
+            "shape_id": "335-E DOWN",
+            "trip_headsign": "Kempegowda Bus Station",
+            "num_stops": 43,
+            "leg_length_m": 27618.0,
+            "trips_per_day": 60,
+            "avg_trip_min": 95.0,
+            "max_off_shape_m": 83.8,
+            "feed_shape_length_m": 27653.1,
+            "computed_shape_length_m": 27618.0
+          }
+        ]
+      },
+      {
+        "route_key": "R2",
+        "route_id": "1066",
+        "route_short_name": "500-D",
+        "route_long_name": "Central Silk Board ⇔ Hebbala Bridge",
+        "peak_trips_in_progress": 43,
+        "peak_time": "09:35",
+        "legs": [
+          {
+            "route_id": "1066",
+            "direction_id": 0,
+            "trip_id": "3839",
+            "shape_id": "500-D UP",
+            "trip_headsign": "Central Silk Board",
+            "num_stops": 36,
+            "leg_length_m": 29792.63,
+            "trips_per_day": 126,
+            "avg_trip_min": 102.3,
+            "max_off_shape_m": 12.2,
+            "feed_shape_length_m": 29830.2,
+            "computed_shape_length_m": 29793.0
+          },
+          {
+            "route_id": "1066",
+            "direction_id": 1,
+            "trip_id": "3966",
+            "shape_id": "500-D DOWN",
+            "trip_headsign": "Hebbala Bridge",
+            "num_stops": 36,
+            "leg_length_m": 30023.83,
+            "trips_per_day": 134,
+            "avg_trip_min": 104.5,
+            "max_off_shape_m": 14.9,
+            "feed_shape_length_m": 30069.4,
+            "computed_shape_length_m": 30033.0
+          }
+        ]
+      },
+      {
+        "route_key": "R3",
+        "route_id": "1695",
+        "route_short_name": "V-500CA",
+        "route_long_name": "ITPL ⇔ Banashankari Bus Station",
+        "peak_trips_in_progress": 32,
+        "peak_time": "17:05",
+        "legs": [
+          {
+            "route_id": "1695",
+            "direction_id": 0,
+            "trip_id": "19359",
+            "shape_id": "V-500CA UP",
+            "trip_headsign": "ITPL",
+            "num_stops": 44,
+            "leg_length_m": 27998.71,
+            "trips_per_day": 105,
+            "avg_trip_min": 98.0,
+            "max_off_shape_m": 14.1,
+            "feed_shape_length_m": 28040.2,
+            "computed_shape_length_m": 28005.3
+          },
+          {
+            "route_id": "1695",
+            "direction_id": 1,
+            "trip_id": "19464",
+            "shape_id": "V-500CA DOWN",
+            "trip_headsign": "Banashankari Bus Station",
+            "num_stops": 43,
+            "leg_length_m": 24995.11,
+            "trips_per_day": 112,
+            "avg_trip_min": 97.9,
+            "max_off_shape_m": 49.9,
+            "feed_shape_length_m": 25028.1,
+            "computed_shape_length_m": 24995.2
+          }
+        ]
+      }
+    ]
+  }
+}
