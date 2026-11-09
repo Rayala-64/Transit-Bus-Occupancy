@@ -3,7 +3,7 @@
 _Last updated: 2026-11-09_
 
 ## Current Phase
-Phase 1 in progress. Phase 1 is COMPLETE (TC-01 to TC-11 all have passing tests; one reported gap, see Open Issues). Next: Phase 2 (Kafka).
+Phase 1 is COMPLETE (TC-01 to TC-11 all have passing tests; one reported gap, see Open Issues). Next: Phase 2 (Kafka).
 
 ## Completed
 - PRD review and clarification (Batches 1 and 2).
@@ -23,7 +23,7 @@ Phase 1 in progress. Phase 1 is COMPLETE (TC-01 to TC-11 all have passing tests;
 - Fleet estimate from GTFS (trips in progress at peak): V-335E 21, 500-D 43, V-500CA 32; avg one-way trip ~95–104 min. Simulation uses 10 buses/route (synthetic).
 
 ## In Progress
-- Nothing mid-way. Calibration tool and its tests are finished but not yet committed to git.
+- Nothing mid-way. Phase 1 is committed (55949ad).
 
 ## Pending
 - Phase 2: docker-compose (Kafka KRaft), create_topics, kafka_publisher, demo_consumer_group, spark_readiness_check, tests.
