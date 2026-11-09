@@ -28,8 +28,8 @@ fleet:
   seated_capacity: 40
 
 speed:
-  peak_mean_kmph: 15
-  off_peak_mean_kmph: 25
+  # The base speed of each leg is calculated from the GTFS timetable at start-up.
+  peak_slowdown: 0.88 # peak mean speed = base speed x this (synthetic)
   sigma_kmph: 4
   min_kmph: 5
   max_kmph: 40
@@ -40,8 +40,8 @@ dwell:
   sec_per_passenger: 0.5
 
 schedule:
-  free_flow_kmph: 25
-  nominal_dwell_sec: 20
+  nominal_dwell_sec: 20 # typical dwell assumed when calibrating leg speeds
+  layover_sec: 120 # wait at the terminal between legs
   delay_noise_sigma_sec: 10
 
 demand:

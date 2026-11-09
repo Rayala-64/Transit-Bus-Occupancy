@@ -312,18 +312,25 @@ bmtc-transit-intelligence/
 | A6 | `direction_id` (0/1) is **added** to `VEHICLE_TELEMETRY` and `PASSENGER_FLOW` events (and occupancy/prediction/alert events where stop_sequence appears). |
 | A7 | Physical stops (unique `stop_id`) are distinguished from directional stop visits (`route_id, direction_id, stop_sequence`). Loader reports both counts (currently 181 physical stops, 248 directional visits). |
 | A8 | Simulation tick = 5 s simulated time; one telemetry event per bus per tick; passenger-flow events only at stops. Start time is configurable. `event_timestamp` = simulated time (today's date); `ingested_at` = wall clock. |
+| A17 | **Bus position at a stop:** the bus stays on the route line at the point nearest the stop, and is not moved to the stop's own coordinates (§2.2 step 4). This keeps TC-02 true, since 16% of stops are more than 5 m off the line. |
+| A18 | **Delay baseline:** the real GTFS timetable (`scheduled_offset_sec`) replaces the 25 km/h formula. Each leg's schedule starts when the bus leaves the first stop, so delay does not pile up across legs. |
+| A19 | **First terminal:** direction 0 is the GTFS direction 0. On V-335E it starts at Majestic (Kempegowda Bus Station). |
+| A20 | **Terminal layover:** 120 s (`schedule.layover_sec`) after the last stop's dwell. The bus reports `COMPLETED` during the layover. |
+| A21 | **Speed calibration:** each leg's off-peak base speed is solved at start-up so that its expected journey time equals its GTFS time. Peak mean speed = base * `peak_slowdown` (0.88, synthetic). Reason: the original 15/25 km/h gave journeys of 127-151 min at peak and 80-94 min off-peak against 90-105 min in the timetable, while the timetable itself is only up to about 15% longer at peak (500-D). |
+| A22 | **Staggering:** bus `i` of a route waits `(i // 2) * 2 * cycle / buses` before its first departure; even-numbered buses (index 0, 2, ...) start in direction 0 and odd ones in direction 1. This spreads the buses evenly around the round trip. A bus sends no events before its first departure. |
+| A23 | The passenger simulator runs when the bus **arrives** at a stop (§2.2), so the `PASSENGER_FLOW` event carries the arrival time. |
 
 ### 7.2 Formulas (defaults live in config)
 Each bus has its own RNG seeded from `(seed, bus_index)` so results do not depend on processing order.
 
 | Item | Formula | Defaults |
 | :--- | :--- | :--- |
-| Speed (drawn once per segment between stops) | v = clamp(N(mu_t, sigma), 5, 40) km/h | mu = 15 peak / 25 off-peak; sigma = 4 |
+| Speed (drawn once per segment between stops) (revised by A21) | v = clamp(N(mu_t, sigma), 5, 40) km/h | mu = leg base speed off-peak, base speed * 0.88 at peak; sigma = 4 |
 | Boarding | B_raw ~ Poisson(lambda_base * M_time * M_stop_board) | lambda_base set by calibration (start 3.0) |
 | Alighting | A_raw ~ Poisson(alpha * O(t-1) * M_stop_alight) (no M_time) | alpha = 0.12 |
 | Dwell time | dwell = clamp(d_min + k*(B + A), d_min, d_max), rounded up to a 5 s tick; no extra randomness | d_min=15 s, d_max=45 s, k=0.5 s/passenger |
-| Scheduled time | t_sched = D_stop / (25/3.6) + 20 * stops_passed | free-flow 25 km/h, nominal dwell 20 s |
-| Delay | delay = (t_actual - t_sched) + eps, eps ~ N(0, 10^2) s drawn per stop, not accumulated | sigma = 10 s |
+| Scheduled time (revised by A18) | t_sched = leg departure + GTFS scheduled offset of the stop | from `route_stop_visits.csv` |
+| Delay | delay = (t_actual - t_sched) + eps, eps ~ N(0, 10^2) s drawn per stop, not accumulated; 0 at the first stop of a leg | sigma = 10 s |
 
 Calibration targets (synthetic, from EDA): peak (08–09, 17–18) mean occupancy ~56.4%, off-peak ~19.5%, ~3.5% of observations >=85%. Tolerance ±5 points.
 

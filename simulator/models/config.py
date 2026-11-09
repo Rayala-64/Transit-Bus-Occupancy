@@ -59,8 +59,7 @@ class FleetSettings(StrictModel):
 
 
 class SpeedSettings(StrictModel):
-    peak_mean_kmph: PositiveFloat
-    off_peak_mean_kmph: PositiveFloat
+    peak_slowdown: float = Field(gt=0, le=1)
     sigma_kmph: NonNegativeFloat
     min_kmph: PositiveFloat
     max_kmph: PositiveFloat
@@ -85,8 +84,8 @@ class DwellSettings(StrictModel):
 
 
 class ScheduleSettings(StrictModel):
-    free_flow_kmph: PositiveFloat
     nominal_dwell_sec: NonNegativeFloat
+    layover_sec: NonNegativeInt
     delay_noise_sigma_sec: NonNegativeFloat
 
 
