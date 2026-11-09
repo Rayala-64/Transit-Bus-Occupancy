@@ -28,9 +28,10 @@ def run_stops(sim, seed, n, occupancy_start=0, clock=time(8, 30), band="hub"):
 def test_time_multiplier_by_period(sim):
     assert sim.time_multiplier(time(8, 0)) == 2.4
     assert sim.time_multiplier(time(9, 59)) == 2.4
-    assert sim.time_multiplier(time(10, 0)) == 0.6  # end is exclusive, off-peak
+    off_peak = sim._demand.off_peak_multiplier  # the calibration tool changes this value
+    assert sim.time_multiplier(time(10, 0)) == off_peak  # end is exclusive, off-peak
     assert sim.time_multiplier(time(13, 0)) == 1.2
-    assert sim.time_multiplier(time(23, 0)) == 0.6
+    assert sim.time_multiplier(time(23, 0)) == off_peak
 
 
 def test_peak_flag(sim):

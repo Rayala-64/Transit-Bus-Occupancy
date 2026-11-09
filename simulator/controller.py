@@ -31,7 +31,7 @@ from simulator.event_generator import Clock, DefectInjector, Event, EventGenerat
 from simulator.models.config import SimConfig, load_config
 from simulator.passenger_sim import PassengerSimulator
 from simulator.route_manager import RouteManager
-from simulator.vehicle_sim import Bus, build_fleet, warmup_seconds
+from simulator.vehicle_sim import Bus, start_fleet, warmup_seconds
 
 logger = logging.getLogger(__name__)
 
@@ -129,12 +129,7 @@ class SimulationController:
         self._generator = EventGenerator(seed, config.fleet.total_capacity, self._clock)
         self.injector = DefectInjector(config.defects, seed, self._clock)
 
-        moment = self.sim_time - timedelta(seconds=self.warmup_sec)
-        self._fleet = build_fleet(config, self._routes, self._passengers, moment)
-        while moment < self.sim_time:
-            for bus in self._fleet:
-                bus.step(moment)  # moves the bus, but no events are made
-            moment += self._tick_delta
+        self._fleet = start_fleet(config, self._routes, self._passengers, self.sim_time)
         logger.info("warm-up done: %d s simulated, %d buses ready", self.warmup_sec, len(self._fleet))
 
     def _tick(self) -> None:

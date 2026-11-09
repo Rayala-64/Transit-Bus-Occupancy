@@ -40,14 +40,15 @@ dwell:
   sec_per_passenger: 0.5
 
 schedule:
-  nominal_dwell_sec: 20 # typical dwell assumed when calibrating leg speeds
+  nominal_dwell_sec: 18 # typical dwell assumed when calibrating leg speeds (measured all-day mean: 17.7 s)
   layover_sec: 120 # wait at the terminal between legs
   delay_noise_sigma_sec: 10
 
 demand:
-  lambda_base: 3.0 # starting value; tools/calibrate_demand.py will tune this
+  # lambda_base and off_peak_multiplier were set by: python -m tools.calibrate_demand --tune --write
+  lambda_base: 2.52
   alighting_rate: 0.12
-  off_peak_multiplier: 0.6
+  off_peak_multiplier: 0.026
   time_periods:
     - { name: morning_peak, start: "08:00", end: "10:00", multiplier: 2.4, is_peak: true }
     - { name: afternoon, start: "12:00", end: "16:00", multiplier: 1.2, is_peak: false }

@@ -195,13 +195,30 @@ class Bus:
     def _leg(self) -> Leg:
         return self._legs[self._direction]
 
+    @property
+    def occupancy(self) -> int:
+        return self._occupancy
+
+    @property
+    def status(self) -> VehicleStatus | None:
+        return self._status
+
     def step(self, now: datetime) -> TickResult | None:
         """Advance to the simulated time `now`. Returns None before the first departure."""
+        in_service, visit = self.advance(now)
+        return TickResult(self._snapshot(now), visit) if in_service else None
+
+    def advance(self, now: datetime) -> tuple[bool, StopVisit | None]:
+        """Move the bus to time `now` without building a snapshot (faster than step).
+
+        Returns (in_service, stop_visit). Used when only the bus state matters,
+        such as the warm-up and the demand calibration.
+        """
         visit: StopVisit | None = None
 
         if self._status is None:
             if now < self._first_departure:
-                return None
+                return False, None
             visit = self._arrive(0, now)
         elif self._status is VehicleStatus.AT_STOP:
             if now >= self._wait_until:
@@ -212,7 +229,7 @@ class Bus:
             self._direction = 1 - self._direction
             visit = self._arrive(0, now)
 
-        return TickResult(self._snapshot(now), visit)
+        return True, visit
 
     def _drive(self, now: datetime) -> StopVisit | None:
         """Move one tick along the route. Returns the stop visit if the bus reached a stop."""
@@ -329,6 +346,20 @@ def warmup_seconds(config: SimConfig, routes: RouteManager) -> int:
         legs = {d: routes.leg(route.gtfs_route_id, d) for d in (0, 1)}
         longest = max(longest, stagger_wait_sec(buses - 1, buses, round_trip_sec(legs, config.schedule)))
     return math.ceil(longest / tick) * tick
+
+
+def start_fleet(
+    config: SimConfig, routes: RouteManager, passengers: PassengerSimulator, start_time: datetime
+) -> list[Bus]:
+    """Build the fleet and run the silent warm-up, so every bus is in service at `start_time`."""
+    tick = timedelta(seconds=config.simulation.tick_seconds)
+    moment = start_time - timedelta(seconds=warmup_seconds(config, routes))
+    fleet = build_fleet(config, routes, passengers, moment)
+    while moment < start_time:
+        for bus in fleet:
+            bus.advance(moment)  # moves the bus, but no events are made
+        moment += tick
+    return fleet
 
 
 def build_fleet(

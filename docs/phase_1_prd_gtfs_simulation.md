@@ -322,6 +322,9 @@ bmtc-transit-intelligence/
 | A24 | **Warm-up:** the controller first runs a silent warm-up (about 2.9 simulated hours, the time for the last staggered bus to leave). No events are emitted, and all 30 buses are in service at `start_time`. |
 | A25 | **Defects:** each event gets at most one defect. A late event keeps its `event_timestamp` and gets a new `ingested_at` when released. Defect draws use their own random stream, separate from the buses. |
 | A26 | **Controller commands** are queued and applied between ticks. Speed only changes the wait between ticks, so 1x, 5x and 10x produce the same events. `reset` restarts from the seed. |
+| A27 | **Demand calibration** (`tools/calibrate_demand.py`): an observation is one in-service bus at one tick (terminal layovers excluded). It tunes `lambda_base` for peak occupancy and `off_peak_multiplier` for off-peak occupancy; `alighting_rate` stays 0.12. Result: `lambda_base` 2.52, `off_peak_multiplier` 0.026 (was 0.6). Measured: peak 56.4%, off-peak 19.8%. The off-peak multiplier is low because the target's "off-peak" includes 09-10 and 18-19:30, where the approved period multipliers (2.4, 2.5) still bring many passengers; the quiet hours must be almost empty to compensate. |
+| A28 | **Crowded-share target not met:** the share of observations at least 85% full is 10.1% against a 3.5% target (limit 8.5%). TC-10 only requires the peak and off-peak targets, so it passes. Raising `alighting_rate` to 0.36 only reached 8.7% and made riders leave after about 3 stops, so it was not used. The cause is the approved stop-position multipliers (origin boarding 1.5, low alighting), which fill buses quickly. Options if this matters: lower the origin boarding multiplier or the 08-10 / 17-19:30 period multipliers. |
+| A29 | `schedule.nominal_dwell_sec` changed from 20 to 18 (the measured all-day mean dwell is 17.7 s), so the speed calibration (A21) matches the real dwell. Peak journeys are 18-21% longer than off-peak: about 12% from slower speed and the rest from longer dwell at busy stops. |
 
 ### 7.2 Formulas (defaults live in config)
 Each bus has its own RNG seeded from `(seed, bus_index)` so results do not depend on processing order.
@@ -347,7 +350,7 @@ Calibration targets (synthetic, from EDA): peak (08–09, 17–18) mean occupanc
 | **TC-07** | Speed always within 5–40 km/h. |
 | **TC-08** | Each bus alternates direction 0,1,0,1…; occupancy is 0 after each leg end. |
 | **TC-09** | Unique physical stops and directional visits are counted and reported; visits per direction equal the stop count of the chosen GTFS trip; stop sequences are strictly increasing. |
-| **TC-10** | Calibration within ±5 points of peak and off-peak targets. |
+| **TC-10** | Calibration within ±5 points of peak and off-peak targets (the >=85% share is reported only; see A28). |
 | **TC-11** | Measured defect rates within tolerance of configured rates. |
 
 ### 7.5 Project layout

@@ -3,7 +3,7 @@
 _Last updated: 2026-11-09_
 
 ## Current Phase
-Phase 1 in progress. Steps 1-5 done (config, event schemas, GTFS loader, route_manager, passenger_sim, vehicle_sim, event_generator, controller). Next: calibrate_demand.
+Phase 1 in progress. Phase 1 is COMPLETE (TC-01 to TC-11 all have passing tests; one reported gap, see Open Issues). Next: Phase 2 (Kafka).
 
 ## Completed
 - PRD review and clarification (Batches 1 and 2).
@@ -11,6 +11,7 @@ Phase 1 in progress. Steps 1-5 done (config, event schemas, GTFS loader, route_m
 - `simulator/route_manager.py` (distance -> lat/lon, stop bands) and `simulator/passenger_sim.py` (seeded Poisson boarding/alighting, capacity clamps). Alighting happens first, then boarding into the room left; last stop empties the bus.
 - `simulator/vehicle_sim.py`: per-bus state machine (AT_STOP, IN_TRANSIT, COMPLETED layover), timetable-calibrated leg speeds, dwell, delay, staggered fleet (Phase 1 PRD A17-A23).
 - `simulator/event_generator.py` (validated events, repeatable IDs, defect injection) and `simulator/controller.py` (warm-up, start/stop/pause/resume/reset/speed, console dry run; run with `python -m simulator.controller --dry-run --hours 1 --no-wait`). Phase 1 PRD A24-A26.
+- `tools/calibrate_demand.py` (measure and tune demand; `python -m tools.calibrate_demand --tune --write`) and `Bus.advance()` fast path. Phase 1 PRD A27-A29. Demand now: lambda_base 2.52, off_peak_multiplier 0.026, alighting_rate 0.12; nominal_dwell_sec 18.
 - Project scaffold: `.venv`, `requirements.txt`, `pytest.ini`, `.gitignore`, `config/sim_config.yaml`.
 - `simulator/models/config.py` and `simulator/models/events.py` (telemetry and passenger-flow schemas).
 - `simulator/gtfs_loader.py`, writing `data/gtfs_processed/` (routes, trips, stops, route_stop_visits, shapes, manifest).
@@ -22,10 +23,9 @@ Phase 1 in progress. Steps 1-5 done (config, event schemas, GTFS loader, route_m
 - Fleet estimate from GTFS (trips in progress at peak): V-335E 21, 500-D 43, V-500CA 32; avg one-way trip ~95–104 min. Simulation uses 10 buses/route (synthetic).
 
 ## In Progress
-- Nothing mid-way. event_generator and controller are finished but not yet committed to git.
+- Nothing mid-way. Calibration tool and its tests are finished but not yet committed to git.
 
 ## Pending
-- Phase 1: calibration tool, TC-05 and TC-10 tests.
 - Phase 2: docker-compose (Kafka KRaft), create_topics, kafka_publisher, demo_consumer_group, spark_readiness_check, tests.
 
 ## Architectural Decisions
@@ -45,7 +45,8 @@ Phase 1 in progress. Steps 1-5 done (config, event schemas, GTFS loader, route_m
 ## Open Issues
 - Prediction horizon (next stop vs +5m) — deferred to Phase 3.
 - LLM provider, Spark state approach — deferred to Phase 3.
-- Occupancy not calibrated yet: with lambda_base 3.0, a 24 h run gave peak 69.1% (target 56.4), off-peak 41.0% (target 19.5), >=85% share 15.2% (target 3.5). TC-10 needs tools/calibrate_demand.py.
+- Crowded share: 10.1% of observations are >=85% full against a 3.5% target (limit 8.5%). TC-10 does not require it. Cause: approved stop-position multipliers fill buses at the origin. Decide whether to lower origin boarding or the 08-10 / 17-19:30 period multipliers (Phase 1 PRD A28).
+- Night and midday demand is nearly zero (off_peak_multiplier 0.026, hourly occupancy about 1% outside the peak periods) because the off-peak target includes the busy 09-10 and 18-19:30 hours (Phase 1 PRD A27).
 - Delay spread: end-of-leg delay mean +2.2 min, std 5.1 min, 5th-95th percentile -3.9 to +11.9, worst +26.3 min (1 of 394 legs, V-500CA evening peak; cause not traced).
 - Terminals: up to 202 m position jump between legs (V-335E, Kadugodi), because the two directions' first and last stops differ.
 
@@ -53,7 +54,7 @@ Phase 1 in progress. Steps 1-5 done (config, event schemas, GTFS loader, route_m
 Python 3.12.10, Docker 29.0.1, Java 17, Git 2.51. Run everything with `.venv\Scripts\python`.
 
 ## Latest Test Results
-2026-11-09: `pytest` 180 passed. TC-01 to TC-04, TC-06 to TC-09, TC-11 pass. TC-05 and TC-10 need the calibration tool. 24 h with defects on: 536,156 unique events, 5.04% duplicates, 3.01% late, 0.49% very late, no ID collisions, 10.6 s to run. Journey time vs timetable: off-peak within 1 min; peak 13-15% longer than off-peak.
+2026-11-09: `pytest` 204 passed. All Phase 1 tests TC-01 to TC-11 pass (TC-10 for seeds 42, 7, 99, 2026). Measured: peak 56.4% (target 56.4), off-peak 19.8% (19.5), >=85% share 10.1% (3.5, reported only). Hourly occupancy peaks at 09:00 and 18:00. 24 h with defects: 5.04% duplicates, 3.01% late, 0.49% very late, no ID collisions. Journey time vs timetable: off-peak within 3%; peak 18-21% longer than off-peak.
 
 ## Next Recommended Task
-`tools/calibrate_demand.py` (tune occupancy to the targets; TC-05, TC-10), then Phase 2.
+Phase 2: docker-compose.yml (Kafka KRaft), infra/kafka/create_topics.py, simulator/kafka_publisher.py, consumer-group demo, Spark readiness check, tests TC-K01 to TC-K05. Also decide the open items in Open Issues (crowded share; the +24 min delay outlier).
