@@ -61,11 +61,34 @@ Optional Spark check (large download, needs Java 17+):
 .venv\Scripts\python -m tools.spark_readiness_check
 ```
 
+## Database (Phase 3)
+
+TimescaleDB stores the pipeline output. The password lives in a gitignored `.env` file, never in code.
+
+```
+copy .env.example .env                              # then open .env and choose a password
+docker compose up -d timescaledb                    # starts the database (Kafka is not touched)
+.venv\Scripts\python -m db.apply_schema             # creates the tables; safe to repeat
+```
+
+If you change the password in `.env` after the database was first created, it will not change inside the
+database. Run `docker compose down -v` (this also deletes Kafka's data) or change it with `ALTER USER`.
+
+## Train the occupancy model (Phase 3)
+
+No Kafka, database or Spark needed. The trained model is already in `ml/models/`; re-run only to reproduce it.
+
+```
+.venv\Scripts\python -m ml.generate_training_data     # about 1 minute: 7 simulated days -> data/ml/training_examples.csv
+.venv\Scripts\python -m ml.train_lightgbm             # about 5 seconds: trains, compares with two baselines, prints TC-S03 PASS/FAIL
+```
+
 ## Tests
 
 ```
-.venv\Scripts\python -m pytest -q                 # everything; Kafka tests are SKIPPED if no broker is running
+.venv\Scripts\python -m pytest -q                 # everything; Kafka and database tests are SKIPPED if the service is not running
 .venv\Scripts\python -m pytest -q -m kafka        # only the broker tests (broker must be running)
+.venv\Scripts\python -m pytest -q -m db           # only the database tests (TimescaleDB must be running)
 ```
 
 ## Data and licence

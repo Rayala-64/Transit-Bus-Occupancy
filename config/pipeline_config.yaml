@@ -1,0 +1,11 @@
+# Phase 3 pipeline settings (Phase 3 PRD section 7.3). Grows with each milestone.
+# The database password is NOT here: it comes from the POSTGRES_PASSWORD environment
+# variable or the gitignored .env file (copy .env.example to .env).
+
+database:
+  host: localhost # override with POSTGRES_HOST (inside Docker the host is "timescaledb")
+  port: 5432 # override with POSTGRES_PORT
+  name: bmtc # override with POSTGRES_DB
+  user: bmtc # override with POSTGRES_USER
+  connect_timeout_sec: 5
+  insert_page_size: 1000 # rows per INSERT statement

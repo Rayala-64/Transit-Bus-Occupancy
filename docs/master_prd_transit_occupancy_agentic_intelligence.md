@@ -88,7 +88,7 @@
 
 ## 6. Database Design (TimescaleDB)
 
-1. **`occupancy_state` (Hypertable on `event_time`) `[Doc]`:** `event_time`, `vehicle_id`, `route_id`, `stop_id`, `stop_sequence`, `current_occupancy`, `occupancy_pct`, `crowding_level` (`LOW`/`MOD`/`HIGH`/`CRIT`), `speed_kmh`, `delay_sec`. *Unique index on `(vehicle_id, event_time)` for idempotent writes.*
+1. **`occupancy_state` (Hypertable on `event_time`) `[Doc]`:** `event_time`, `vehicle_id`, `route_id`, `stop_id`, `stop_sequence`, `current_occupancy`, `occupancy_pct`, `crowding_level` (`LOW`/`MODERATE`/`HIGH`; 3 levels, see Phase 3 PRD D4), `speed_kmh`, `delay_sec`. *Unique index on `(vehicle_id, event_time)` for idempotent writes.*
 2. **`window_aggregate` (Hypertable on `window_start`) `[Doc]`:** `window_start`, `window_end`, `route_id`, `avg_occupancy_pct`, `total_boardings`, `total_alightings`, `max_delay_sec`.
 3. **`predictions` (Hypertable on `prediction_time`) `[Doc]`:** `prediction_time`, `target_time`, `vehicle_id`, `route_id`, `target_stop_id`, `predicted_occupancy_pct`.
 4. **`alerts` (Hypertable on `created_at`) `[Doc]`:** `alert_id`, `created_at`, `route_id`, `vehicle_id`, `stop_id`, `alert_type`, `severity`, `message`.
@@ -155,5 +155,5 @@
 
 * Phase 1 §5 event schemas and Phase 1 §7 / Phase 2 §8 amendments **override** the JSON examples and group names in §5 above (which are illustrative).
 * BMTC routes: 3 **fixed** round-trip routes defined in `config/sim_config.yaml` (final choice pending GTFS data check). Simulator speed toggle (1x/5x/10x) is included (resolves open question 4).
-* Crowding labels: `LOW / MODERATE / HIGH / CRITICAL`. Consumer groups: `spark-transit-pipeline`, `fastapi-live`.
+* Crowding labels: `LOW` (<50%) / `MODERATE` (50-84%) / `HIGH` (>=85%). Changed from four levels on 2026-11-09 (Phase 3 PRD D4). Consumer groups: `spark-transit-pipeline`, `fastapi-live`.
 * LLM provider and Spark state approach (open questions 2–3) remain open until Phase 3.

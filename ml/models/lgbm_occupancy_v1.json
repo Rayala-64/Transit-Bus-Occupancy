@@ -1,0 +1,100 @@
+{
+  "acceptance_tc_s03": {
+    "beats_persistence_on_test": {
+      "mae": true,
+      "rmse": true
+    }
+  },
+  "best_iteration": 261,
+  "data_sha256": "839ef614abcb152113c96de7dcdbc73b0ea0972f501ca085759c4ad6e2b49ebb",
+  "days": {
+    "test": 6,
+    "train": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "validation": 5
+  },
+  "feature_columns": [
+    "current_occupancy_pct",
+    "current_stop_boarding",
+    "current_stop_alighting",
+    "headway_sec",
+    "hour_of_day",
+    "stop_sequence",
+    "recent_net_flow",
+    "stop_fraction"
+  ],
+  "feature_importance_gain": {
+    "current_occupancy_pct": 3172105.3,
+    "current_stop_alighting": 30866.7,
+    "current_stop_boarding": 562278.5,
+    "headway_sec": 103971.1,
+    "hour_of_day": 799946.7,
+    "recent_net_flow": 3063363.3,
+    "stop_fraction": 2652609.5,
+    "stop_sequence": 112401.9
+  },
+  "lightgbm_version": "4.7.0",
+  "metrics": {
+    "test": {
+      "lightgbm": {
+        "mae": 1.9144810794477904,
+        "r2": 0.9893309831966564,
+        "rmse": 2.8631117461280238
+      },
+      "persistence": {
+        "mae": 2.593139862482022,
+        "r2": 0.9744503135093509,
+        "rmse": 4.430664717826798
+      },
+      "profile_baseline": {
+        "mae": 2.13224396297765,
+        "r2": 0.9863308610580362,
+        "rmse": 3.240758569633583
+      }
+    },
+    "validation": {
+      "lightgbm": {
+        "mae": 1.9461271468281736,
+        "r2": 0.9883282463706012,
+        "rmse": 2.9354753547154866
+      },
+      "persistence": {
+        "mae": 2.6283333333333334,
+        "r2": 0.9729217160974771,
+        "rmse": 4.471167618115099
+      },
+      "profile_baseline": {
+        "mae": 2.158487148362524,
+        "r2": 0.9851101043403608,
+        "rmse": 3.3155547960733935
+      }
+    }
+  },
+  "params": {
+    "deterministic": true,
+    "force_row_wise": true,
+    "learning_rate": 0.05,
+    "min_data_in_leaf": 50,
+    "num_leaves": 31,
+    "num_threads": 1,
+    "objective": "regression",
+    "verbosity": -1
+  },
+  "rows": {
+    "test": 16919,
+    "train": 84954,
+    "validation": 17000
+  },
+  "seed": 42,
+  "target_mode": "delta",
+  "validation_mae_by_variant": {
+    "delta": 1.9461271468281736,
+    "occupancy": 1.9629022373133151
+  },
+  "version": "lgbm_occupancy_v1"
+}

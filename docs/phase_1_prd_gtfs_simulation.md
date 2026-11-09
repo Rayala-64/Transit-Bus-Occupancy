@@ -297,7 +297,7 @@ bmtc-transit-intelligence/
 | # | Decision |
 | :--- | :--- |
 | A1 | Phase 1 §5 schemas are the source of truth (Master PRD §5 JSON examples are illustrative only). |
-| A2 | IDs: `vehicle_id` = `BMTC_R1_01`…`BMTC_R3_10`. Crowding levels: `LOW` (<50%), `MODERATE` (50–74%), `HIGH` (75–84%), `CRITICAL` (>=85%). |
+| A2 | IDs: `vehicle_id` = `BMTC_R1_01`…`BMTC_R3_10`. Crowding levels: `LOW` (<50%), `MODERATE` (50–74%), `HIGH` (75–84%), `CRITICAL` (>=85%). **Superseded 2026-11-09 by Phase 3 PRD D4: three levels, `LOW` (<50%), `MODERATE` (50–84%), `HIGH` (>=85%).** The simulator never emitted this field, so no Phase 1 code changes. |
 | A3 | The 3 routes are **fixed in `config/sim_config.yaml`** (not UI-selectable). They must be round-trip routes with GTFS `direction_id` 0 and 1, each with its own `shape_id`/`trip_id`. |
 | A4 | Each bus runs outbound (direction 0) then inbound (direction 1) and repeats. Each leg has its own `trip_id`. Occupancy resets to 0 at each leg end (terminal rule applies at the last stop of every leg; see A5). |
 | A5 | **(Revised 2026-11-08)** The "15 stops" limit is **removed**. Each direction uses **all stops** in its representative GTFS trip (N_out, N_in may differ per route). Every "15" / "stop_sequence == 15" in this PRD means "the last stop of the leg". |

@@ -43,5 +43,26 @@ services:
       retries: 12
       start_period: 20s
 
+  # Phase 3: TimescaleDB (PostgreSQL + time-series). Needs a .env file: copy .env.example to .env.
+  # Apply the tables with:  python -m db.apply_schema   (safe to repeat)
+  timescaledb:
+    image: timescale/timescaledb:2.30.2-pg17 # pinned on purpose, same reason as Kafka
+    container_name: bmtc-timescaledb
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-bmtc}
+      POSTGRES_DB: ${POSTGRES_DB:-bmtc}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD} # no default on purpose: set it in .env
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - timescale-data:/var/lib/postgresql/data # survives restarts
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
 volumes:
   kafka-data:
+  timescale-data:
