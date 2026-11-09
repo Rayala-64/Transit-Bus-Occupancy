@@ -22,11 +22,27 @@ from simulator.models.kafka_config import load_kafka_config
 
 DEFAULT_CONFIG = Path(__file__).resolve().parent.parent / "config" / "kafka_config.yaml"
 SCALA_VERSION = "2.13"  # PySpark 4.x is built for Scala 2.13
+EXIT_FAILED = 1
+EXIT_ENVIRONMENT_NOT_READY = 2  # the machine lacks something Spark needs: not a problem with our messages
 
 
-def fail(reason: str) -> int:
+def fail(reason: str, code: int = EXIT_FAILED) -> int:
     print(f"FAIL: {reason}")
-    return 1
+    return code
+
+
+def explain_spark_error(error: Exception) -> tuple[str, int]:
+    """Turn Spark's very long error into one useful line, and say whether the machine is to blame."""
+    text = str(error)
+    if "HADOOP_HOME" in text or "winutils" in text.lower():
+        return (
+            "Spark on Windows needs Hadoop's winutils.exe, and HADOOP_HOME is not set. "
+            "This is a machine set-up problem, not a Kafka or message problem. Options: install a winutils.exe "
+            "that matches the Hadoop version bundled with PySpark and set HADOOP_HOME to its folder, or run this check inside Docker or WSL.",
+            EXIT_ENVIRONMENT_NOT_READY,
+        )
+    first_line = next((line for line in text.splitlines() if line.strip()), type(error).__name__)
+    return first_line, EXIT_FAILED
 
 
 def check_messages(rows: list[tuple[str, str]], expected: int) -> str | None:
@@ -69,14 +85,18 @@ def main(argv: list[str] | None = None) -> int:
     print(f"PySpark {pyspark.__version__}; connector {connector}; broker {bootstrap}; topic {args.topic}")
     print("Starting Spark (the first run downloads the connector from Maven, which can take a minute)...")
 
-    spark = (
-        SparkSession.builder.master("local[1]")
-        .appName("kafka-readiness-check")
-        .config("spark.jars.packages", connector)
-        .config("spark.ui.enabled", "false")
-        .config("spark.sql.shuffle.partitions", "1")
-        .getOrCreate()
-    )
+    try:
+        spark = (
+            SparkSession.builder.master("local[1]")
+            .appName("kafka-readiness-check")
+            .config("spark.jars.packages", connector)
+            .config("spark.ui.enabled", "false")
+            .config("spark.sql.shuffle.partitions", "1")
+            .getOrCreate()
+        )
+    except Exception as error:
+        reason, code = explain_spark_error(error)
+        return fail(f"Spark could not start: {reason}", code)
     spark.sparkContext.setLogLevel("ERROR")
     try:
         frame = (
@@ -90,8 +110,9 @@ def main(argv: list[str] | None = None) -> int:
             .limit(args.count)
         )
         rows = [(row["key"], row["value"]) for row in frame.collect()]
-    except Exception as error:  # Spark errors are long; show the first line, which names the cause
-        return fail(f"Spark could not read from Kafka: {str(error).splitlines()[0]}")
+    except Exception as error:  # Spark errors are long; show one useful line
+        reason, code = explain_spark_error(error)
+        return fail(f"Spark could not read from Kafka: {reason}", code)
     finally:
         spark.stop()
 

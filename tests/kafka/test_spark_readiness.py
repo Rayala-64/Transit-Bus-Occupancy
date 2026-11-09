@@ -9,7 +9,7 @@ import sys
 
 import pytest
 
-from tools.spark_readiness_check import check_messages
+from tools.spark_readiness_check import EXIT_ENVIRONMENT_NOT_READY, check_messages, explain_spark_error
 from simulator.kafka_publisher import KafkaPublisher
 from tests.kafka.conftest import make_event as event
 
@@ -43,6 +43,17 @@ def test_missing_event_id_is_reported():
     assert "missing event_id" in check_messages([("BMTC_R1_01", '{"vehicle_id": "BMTC_R1_01"}')] * 10, 10)
 
 
+def test_a_missing_winutils_is_explained_as_a_machine_problem():
+    error = RuntimeError("java.io.FileNotFoundException: HADOOP_HOME and hadoop.home.dir are unset. -see https://x")
+    reason, code = explain_spark_error(error)
+    assert code == EXIT_ENVIRONMENT_NOT_READY and "winutils" in reason and "not a Kafka" in reason
+
+
+def test_any_other_spark_error_is_reported_as_a_failure_with_its_first_line():
+    reason, code = explain_spark_error(RuntimeError("\nConnection refused\n  at some.java.Class"))
+    assert code == 1 and reason == "Connection refused"
+
+
 # --- The real thing: needs PySpark, Java and internet on the first run ---
 
 
@@ -63,5 +74,8 @@ def test_tc_k05_spark_reads_ten_messages_from_a_topic(scratch_settings):
         [sys.executable, "-m", "tools.spark_readiness_check", "--topic", topic, "--count", "10"],
         capture_output=True, text=True, encoding="utf-8", timeout=600,
     )
+    if result.returncode == EXIT_ENVIRONMENT_NOT_READY:
+        verdict = next((line for line in result.stdout.splitlines() if line.startswith("FAIL")), "see the output")
+        pytest.skip(f"this machine cannot run Spark yet: {verdict}")
     assert result.returncode == 0, result.stdout + result.stderr[-800:]
     assert "PASS" in result.stdout

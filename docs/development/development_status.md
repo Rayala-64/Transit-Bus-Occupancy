@@ -3,7 +3,7 @@
 _Last updated: 2026-11-09_
 
 ## Current Phase
-Phase 1 is COMPLETE and FROZEN (git tag `phase-1-frozen`). Phase 2 (Kafka): broker, topics, publisher, consumer-group demo and tests TC-K01 to TC-K04 are done and passing against the live broker; TC-K05 (optional Spark check) is pending the PySpark install.
+Phase 1 is COMPLETE and FROZEN (git tag `phase-1-frozen`). Phase 2 (Kafka) is COMPLETE for the mandatory tests (git tag `phase-2-complete`): broker, topics, publisher, consumer-group demo, TC-K01 to TC-K04 pass against the live broker. The optional TC-K05 (Spark reads Kafka) is NOT passed: blocked on this Windows machine by a missing Hadoop `winutils.exe` (Phase 2 PRD B15). Next: Phase 3.
 
 ## Completed
 - PRD review and clarification (Batches 1 and 2).
@@ -24,7 +24,7 @@ Phase 1 is COMPLETE and FROZEN (git tag `phase-1-frozen`). Phase 2 (Kafka): brok
 - Fleet estimate from GTFS (trips in progress at peak): V-335E 21, 500-D 43, V-500CA 32; avg one-way trip ~95–104 min. Simulation uses 10 buses/route (synthetic).
 
 ## In Progress
-- Phase 2 is functionally complete. Remaining: TC-K05 on a machine with PySpark installed, then commit and tag `phase-2-complete`.
+- Nothing mid-way. Waiting for the decision on how to run Spark on this Windows machine and approval of the Phase 3 plan.
 
 ## Pending
 - Phase 2: docker-compose (Kafka KRaft), create_topics, kafka_publisher, demo_consumer_group, spark_readiness_check, tests.
@@ -46,6 +46,7 @@ Phase 1 is COMPLETE and FROZEN (git tag `phase-1-frozen`). Phase 2 (Kafka): brok
 ## Open Issues
 - Prediction horizon (next stop vs +5m) — deferred to Phase 3.
 - LLM provider, Spark state approach — deferred to Phase 3.
+- **Spark on Windows (blocks Phase 3):** PySpark 4.3.0 is installed but cannot start: `HADOOP_HOME` unset, no `winutils.exe` (B15). Choose one: install a matching winutils.exe and set HADOOP_HOME (third-party binary), or run Spark in Docker or WSL. Spark checkpoints will hit the same problem.
 - Kafka message timestamp is the real send time, not `event_timestamp` (PRD 4.1 changed by B12): Kafka 4.x refuses messages dated over 1 hour ahead of its clock. Phase 3 must read event time from the JSON `event_timestamp`, not from Kafka's timestamp column.
 - The real topics currently hold test data from manual runs (about 13,500 telemetry and 420 passenger-flow messages). Wipe with `docker compose down -v` before a demo or the Phase 3 work.
 - A hard-killed consumer is replaced after about 6.7 s (session timeout 6 s), slower than the PRD's 5 s for a clean leave (B10).
@@ -56,7 +57,7 @@ Phase 1 is COMPLETE and FROZEN (git tag `phase-1-frozen`). Phase 2 (Kafka): brok
 Python 3.12.10, Docker 29.0.1, Java 17, Git 2.51. Run everything with `.venv\Scripts\python`.
 
 ## Latest Test Results
-2026-11-09: `pytest` 296 collected: 295 passed, 1 skipped (TC-K05 real Spark run: PySpark not installed yet). Phase 1 results as before (peak 55.9%, off-peak 19.8%, crowded 5.9%). Phase 2 with the live broker: TC-K01 pass (5 topics, 3 partitions, RF 1, leader 1, retention as specified, auto-create off). TC-K02 pass (50 events for one bus on one partition with offsets rising by 1; broker partition equals Python murmur2 for all 30 buses; spread 7/15/8). TC-K03 pass (1->3 consumers 2.2 s, 3->2 1.0 s, crash recovery 6.7 s). TC-K04 pass (lag 0 -> 150 -> 0, 150 events replayed, none lost). End to end: 2,226 events sent = delivered; broker offsets (13,483 telemetry, 420 passenger-flow) equal the publisher's counts across two runs; with defects on, 11,677 sent vs 11,129 unique (Kafka keeps the duplicates). With no broker, the Kafka tests are skipped and `--publish` exits with code 1 and a clear message in about 5 s.
+2026-11-09: `pytest` 300 collected: 299 passed, 1 skipped (TC-K05 real Spark run: skipped because Spark cannot start on this machine, see B15; the check script itself reports FAIL, exit code 2). Phase 1 results as before (peak 55.9%, off-peak 19.8%, crowded 5.9%). Phase 2 with the live broker: TC-K01 pass (5 topics, 3 partitions, RF 1, leader 1, retention as specified, auto-create off). TC-K02 pass (50 events for one bus on one partition with offsets rising by 1; broker partition equals Python murmur2 for all 30 buses; spread 7/15/8). TC-K03 pass (1->3 consumers 2.2 s, 3->2 1.0 s, crash recovery 6.7 s). TC-K04 pass (lag 0 -> 150 -> 0, 150 events replayed, none lost). End to end: 2,226 events sent = delivered; broker offsets (13,483 telemetry, 420 passenger-flow) equal the publisher's counts across two runs; with defects on, 11,677 sent vs 11,129 unique (Kafka keeps the duplicates). With no broker, the Kafka tests are skipped and `--publish` exits with code 1 and a clear message in about 5 s.
 
 ## Next Recommended Task
-Phase 3 (Spark Structured Streaming, LightGBM, TimescaleDB): write the plan and get approval first. Resolve the deferred items (prediction horizon, Spark state approach).
+Phase 3 (Spark Structured Streaming, LightGBM, TimescaleDB): first decide how Spark runs on this machine (see Open Issues), then write the plan and get approval. Resolve the deferred items (prediction horizon, Spark state approach). Optionally close TC-K05 once Spark runs.
