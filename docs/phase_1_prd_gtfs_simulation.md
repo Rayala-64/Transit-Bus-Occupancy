@@ -319,6 +319,9 @@ bmtc-transit-intelligence/
 | A21 | **Speed calibration:** each leg's off-peak base speed is solved at start-up so that its expected journey time equals its GTFS time. Peak mean speed = base * `peak_slowdown` (0.88, synthetic). Reason: the original 15/25 km/h gave journeys of 127-151 min at peak and 80-94 min off-peak against 90-105 min in the timetable, while the timetable itself is only up to about 15% longer at peak (500-D). |
 | A22 | **Staggering:** bus `i` of a route waits `(i // 2) * 2 * cycle / buses` before its first departure; even-numbered buses (index 0, 2, ...) start in direction 0 and odd ones in direction 1. This spreads the buses evenly around the round trip. A bus sends no events before its first departure. |
 | A23 | The passenger simulator runs when the bus **arrives** at a stop (§2.2), so the `PASSENGER_FLOW` event carries the arrival time. |
+| A24 | **Warm-up:** the controller first runs a silent warm-up (about 2.9 simulated hours, the time for the last staggered bus to leave). No events are emitted, and all 30 buses are in service at `start_time`. |
+| A25 | **Defects:** each event gets at most one defect. A late event keeps its `event_timestamp` and gets a new `ingested_at` when released. Defect draws use their own random stream, separate from the buses. |
+| A26 | **Controller commands** are queued and applied between ticks. Speed only changes the wait between ticks, so 1x, 5x and 10x produce the same events. `reset` restarts from the seed. |
 
 ### 7.2 Formulas (defaults live in config)
 Each bus has its own RNG seeded from `(seed, bus_index)` so results do not depend on processing order.

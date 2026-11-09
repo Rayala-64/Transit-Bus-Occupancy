@@ -1,0 +1,231 @@
+"""Runs the simulation clock: start, pause, resume, reset, stop and speed control.
+
+Each tick:  every bus moves -> events are built -> defects are added -> the sink gets them.
+
+The sink is a plain function, so the simulator does not depend on Kafka. Today it
+prints to the console; Phase 2 passes in the Kafka publisher instead.
+
+Commands can arrive from another thread while the simulation runs. They go on a
+queue and take effect only between ticks, so a tick is never interrupted halfway.
+Only the waiting between ticks depends on speed, so 1x and 10x give the same events.
+
+Usage:
+    python -m simulator.controller --dry-run --hours 1 --no-wait
+    python -m simulator.controller --dry-run --interactive
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import queue
+import sys
+import threading
+import time
+from collections.abc import Callable
+from datetime import UTC, date, datetime, timedelta
+from enum import StrEnum
+from pathlib import Path
+
+from simulator.event_generator import Clock, DefectInjector, Event, EventGenerator, wall_clock
+from simulator.models.config import SimConfig, load_config
+from simulator.passenger_sim import PassengerSimulator
+from simulator.route_manager import RouteManager
+from simulator.vehicle_sim import Bus, build_fleet, warmup_seconds
+
+logger = logging.getLogger(__name__)
+
+Sink = Callable[[Event], None]
+ALLOWED_SPEEDS = (1, 5, 10)
+DEFAULT_CONFIG = Path(__file__).resolve().parent.parent / "config" / "sim_config.yaml"
+
+
+class ControllerState(StrEnum):
+    IDLE = "IDLE"
+    RUNNING = "RUNNING"
+    PAUSED = "PAUSED"
+    STOPPED = "STOPPED"
+
+
+class SimulationController:
+    def __init__(
+        self,
+        config: SimConfig,
+        sink: Sink,
+        sim_date: date | None = None,
+        pace: bool = True,
+        clock: Clock = wall_clock,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        self._config = config
+        self._sink = sink
+        self._pace = pace
+        self._clock = clock
+        self._sleep = sleep
+        self._date = sim_date or date.today()
+        self._multiplier = config.simulation.speed_multiplier
+        self._tick_delta = timedelta(seconds=config.simulation.tick_seconds)
+        route_ids = [route.gtfs_route_id for route in config.routes]
+        self._routes = RouteManager(config.gtfs.processed_dir, route_ids)
+        self._passengers = PassengerSimulator(config.demand, config.fleet)
+        self._commands: queue.Queue[tuple[str, int | None]] = queue.Queue()
+
+        self.state = ControllerState.IDLE
+        self.sim_time = self._start_time()
+        self.ticks = 0
+        self.warmup_sec = warmup_seconds(config, self._routes)
+        self._fleet: list[Bus] = []
+        self._generator: EventGenerator
+        self.injector: DefectInjector
+
+    def _start_time(self) -> datetime:
+        return datetime.combine(self._date, self._config.simulation.start_time, UTC)
+
+    # --- Commands (safe to call from another thread) ---
+
+    def pause(self) -> None:
+        self._commands.put(("pause", None))
+
+    def resume(self) -> None:
+        self._commands.put(("resume", None))
+
+    def stop(self) -> None:
+        self._commands.put(("stop", None))
+
+    def reset(self) -> None:
+        self._commands.put(("reset", None))
+
+    def set_speed(self, multiplier: int) -> None:
+        if multiplier not in ALLOWED_SPEEDS:
+            raise ValueError(f"speed must be one of {ALLOWED_SPEEDS}, got {multiplier}")
+        self._commands.put(("speed", multiplier))
+
+    # --- Main loop ---
+
+    def start(self, max_ticks: int | None = None) -> None:
+        """Run until `max_ticks` ticks are done or stop() is called. Blocks the caller."""
+        if self.state in (ControllerState.RUNNING, ControllerState.PAUSED):
+            raise RuntimeError("the simulation is already running")
+        self._prepare()
+        self.state = ControllerState.RUNNING
+        try:
+            while max_ticks is None or self.ticks < max_ticks:
+                if not self._handle_commands():
+                    break
+                started = time.monotonic()
+                self._tick()
+                self._wait_for_next_tick(started)
+            for event in self.injector.flush():
+                self._sink(event)
+        finally:
+            self.state = ControllerState.STOPPED
+
+    def _prepare(self) -> None:
+        """Build a fresh fleet and run the silent warm-up. Everything restarts from the seed."""
+        config = self._config
+        seed = config.simulation.seed
+        self.sim_time = self._start_time()
+        self.ticks = 0
+        self._generator = EventGenerator(seed, config.fleet.total_capacity, self._clock)
+        self.injector = DefectInjector(config.defects, seed, self._clock)
+
+        moment = self.sim_time - timedelta(seconds=self.warmup_sec)
+        self._fleet = build_fleet(config, self._routes, self._passengers, moment)
+        while moment < self.sim_time:
+            for bus in self._fleet:
+                bus.step(moment)  # moves the bus, but no events are made
+            moment += self._tick_delta
+        logger.info("warm-up done: %d s simulated, %d buses ready", self.warmup_sec, len(self._fleet))
+
+    def _tick(self) -> None:
+        events: list[Event] = []
+        for bus in self._fleet:
+            result = bus.step(self.sim_time)
+            if result is not None:
+                events.extend(self._generator.events_for(result))
+        for event in self.injector.process(events, self.sim_time):
+            self._sink(event)
+        self.sim_time += self._tick_delta
+        self.ticks += 1
+
+    def _handle_commands(self) -> bool:
+        """Apply waiting commands. While paused, block here. False means stop."""
+        while True:
+            try:
+                command, value = self._commands.get(block=self.state is ControllerState.PAUSED)
+            except queue.Empty:
+                return True
+            if command == "stop":
+                return False
+            if command == "pause":
+                self.state = ControllerState.PAUSED
+            elif command == "resume":
+                self.state = ControllerState.RUNNING
+            elif command == "speed":
+                self._multiplier = value
+            elif command == "reset":
+                self._prepare()  # a paused simulation stays paused after a reset
+
+    def _wait_for_next_tick(self, started: float) -> None:
+        if self._pace:
+            interval = self._config.simulation.tick_seconds / self._multiplier
+            self._sleep(max(0.0, interval - (time.monotonic() - started)))
+
+
+# --- Command line ---
+
+
+def console_sink(event: Event) -> None:
+    print(event.model_dump_json(), flush=True)
+
+
+def _read_commands(controller: SimulationController) -> None:
+    print("Commands: pause | resume | reset | speed 1/5/10 | stop", file=sys.stderr)
+    for line in sys.stdin:
+        parts = line.split()
+        if not parts:
+            continue
+        if parts[0] in ("pause", "resume", "reset", "stop"):
+            getattr(controller, parts[0])()
+            if parts[0] == "stop":
+                return
+        elif parts[0] == "speed" and len(parts) == 2 and parts[1].isdigit():
+            try:
+                controller.set_speed(int(parts[1]))
+            except ValueError as error:
+                print(error, file=sys.stderr)
+        else:
+            print(f"Unknown command: {line.strip()}", file=sys.stderr)
+    controller.stop()  # input ended
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Run the bus simulator.")
+    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    parser.add_argument("--dry-run", action="store_true", help="print events to the console")
+    parser.add_argument("--hours", type=float, help="simulated hours to run (default: until stopped)")
+    parser.add_argument("--no-wait", action="store_true", help="run as fast as possible")
+    parser.add_argument("--interactive", action="store_true", help="read commands from the keyboard")
+    args = parser.parse_args(argv)
+
+    if not args.dry_run:
+        parser.error("Kafka publishing arrives in Phase 2. Use --dry-run for now.")
+    sys.stdout.reconfigure(encoding="utf-8")
+    logging.basicConfig(level=logging.INFO, stream=sys.stderr, format="%(levelname)s %(message)s")
+
+    config = load_config(args.config)
+    controller = SimulationController(config, console_sink, pace=not args.no_wait)
+    max_ticks = None if args.hours is None else round(args.hours * 3600 / config.simulation.tick_seconds)
+
+    if args.interactive:
+        threading.Thread(target=_read_commands, args=(controller,), daemon=True).start()
+    try:
+        controller.start(max_ticks)
+    except KeyboardInterrupt:
+        logger.info("stopped by keyboard")
+    logger.info("finished at simulated time %s after %d ticks", controller.sim_time, controller.ticks)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -313,6 +313,24 @@ def bus_rng(seed: int, bus_number: int) -> np.random.Generator:
     return np.random.default_rng(np.random.SeedSequence([seed, bus_number]))
 
 
+def round_trip_sec(legs: dict[int, Leg], schedule: ScheduleSettings) -> float:
+    """Timetabled time for one full out-and-back cycle, including layovers."""
+    return sum(
+        float(leg.stop_offset_sec[-1]) + schedule.layover_sec + schedule.nominal_dwell_sec for leg in legs.values()
+    )
+
+
+def warmup_seconds(config: SimConfig, routes: RouteManager) -> int:
+    """Simulated time needed for every bus to have left, rounded up to a whole tick."""
+    tick = config.simulation.tick_seconds
+    buses = config.fleet.buses_per_route
+    longest = 0
+    for route in config.routes:
+        legs = {d: routes.leg(route.gtfs_route_id, d) for d in (0, 1)}
+        longest = max(longest, stagger_wait_sec(buses - 1, buses, round_trip_sec(legs, config.schedule)))
+    return math.ceil(longest / tick) * tick
+
+
 def build_fleet(
     config: SimConfig, routes: RouteManager, passengers: PassengerSimulator, start: datetime
 ) -> list[Bus]:
@@ -325,9 +343,7 @@ def build_fleet(
     for route_number, route in enumerate(config.routes):
         legs = {d: routes.leg(route.gtfs_route_id, d) for d in (0, 1)}
         base_speeds = {d: calibrate_leg_speed(leg, config.speed, nominal_dwell, tick) for d, leg in legs.items()}
-        cycle = sum(
-            float(leg.stop_offset_sec[-1]) + config.schedule.layover_sec + nominal_dwell for leg in legs.values()
-        )
+        cycle = round_trip_sec(legs, config.schedule)
         for index in range(buses_per_route):
             bus_number = route_number * buses_per_route + index
             fleet.append(
