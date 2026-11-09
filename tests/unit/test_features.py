@@ -138,7 +138,7 @@ def test_old_net_flow_entries_are_forgotten_so_memory_stays_small():
     state = FeatureState(LEGS)
     for s in range(1, 41):
         state.observe(visit("A", s, minute=2 * s))
-    assert len(state._net_flow[("A", 0)]) <= 16  # about 30 minutes of stops
+    assert len(state._net_flow[("A", 0)]) <= 32  # about 1 hour of stops (retention), not all 40
 
 
 # --- no use of the future ---
@@ -170,6 +170,13 @@ def test_observing_a_visit_again_gives_the_identical_row_even_after_newer_visits
     first_pass = [state.observe(v) for v in ordered]
     assert [state.observe(v) for v in ordered] == first_pass  # a whole batch replayed
     assert state.observe(ordered[1]) == first_pass[1]  # a single old event replayed late
+
+
+def test_a_visit_replayed_forty_minutes_late_still_gives_the_identical_row():
+    visits = [visit(seq=s, minute=2 * s, board=s % 5, alight=s % 3, occ=10 + s) for s in range(1, 41)]
+    state = FeatureState(LEGS)
+    first_pass = [state.observe(v) for v in visits]
+    assert state.observe(visits[19]) == first_pass[19]  # stop 20 replayed when stop 40 (40 minutes later) has been seen
 
 
 # --- bad input ---

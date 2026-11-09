@@ -1,0 +1,9 @@
+# What the Spark container needs. No pandas on purpose: PySpark 4.3 does not fully support pandas 3, and the job
+# collects its small micro-batches into plain Python lists instead of DataFrames. Versions must match the project's requirements.txt and
+# requirements-spark.txt: tests/unit/test_spark_image.py fails if they drift apart.
+pyspark==4.3.0
+numpy==2.5.4
+pydantic==2.14.3
+PyYAML==6.0.3
+psycopg2-binary==2.9.13
+lightgbm==4.7.0

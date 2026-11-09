@@ -14,11 +14,12 @@ from db.db_writer import TABLES, TableSpec, prepare_rows, upsert_many
 
 SCHEMA_TEXT = Path("db/init_schema.sql").read_text(encoding="utf-8")
 TIME_SERIES = ["alerts", "occupancy_state", "passenger_flow", "predictions", "vehicle_telemetry", "window_aggregate"]
+REFERENCE = ["gtfs_route_stops", "gtfs_routes", "gtfs_shapes", "gtfs_stops"]
 SPEC = TableSpec("t", ("a", "b", "c"), ("a", "b"))
 
 
 def sql_tables() -> dict[str, tuple[list[str], list[str]]]:
-    """table -> (column names, columns of its UNIQUE key), read from the CREATE TABLE statements."""
+    """table -> (column names, columns of its UNIQUE / PRIMARY key), read from the CREATE TABLE statements."""
     tables = {}
     for name, body in re.findall(r"CREATE TABLE IF NOT EXISTS (\w+) \((.*?)\n\);", SCHEMA_TEXT, flags=re.S):
         columns, key = [], []
@@ -26,11 +27,13 @@ def sql_tables() -> dict[str, tuple[list[str], list[str]]]:
             line = line.split("--")[0].strip().rstrip(",")
             if not line:
                 continue
-            unique = re.match(r"UNIQUE \(([^)]*)\)", line)
-            if unique:
-                key = [c.strip() for c in unique.group(1).split(",")]
-            elif not re.match(r"(PRIMARY KEY|CHECK|CONSTRAINT)", line):
+            composite = re.match(r"(?:UNIQUE|PRIMARY KEY) \(([^)]*)\)", line)
+            if composite:
+                key = [c.strip() for c in composite.group(1).split(",")]
+            elif not re.match(r"(CHECK|CONSTRAINT)", line):
                 columns.append(line.split()[0])
+                if "PRIMARY KEY" in line:  # a one-column key written on the column itself
+                    key = [line.split()[0]]
         tables[name] = (columns, key)
     return tables
 
@@ -38,17 +41,17 @@ def sql_tables() -> dict[str, tuple[list[str], list[str]]]:
 # --- the registry matches the SQL file ---
 
 
-def test_the_writer_knows_exactly_the_six_time_series_tables():
-    assert sorted(TABLES) == TIME_SERIES
+def test_the_writer_knows_exactly_the_six_time_series_and_four_reference_tables():
+    assert sorted(TABLES) == sorted(TIME_SERIES + REFERENCE)
 
 
-@pytest.mark.parametrize("name", TIME_SERIES)
+@pytest.mark.parametrize("name", TIME_SERIES + REFERENCE)
 def test_registry_columns_match_the_sql_table(name):
     columns, _ = sql_tables()[name]
     assert set(TABLES[name].columns) == set(columns)
 
 
-@pytest.mark.parametrize("name", TIME_SERIES)
+@pytest.mark.parametrize("name", TIME_SERIES + REFERENCE)
 def test_registry_key_matches_the_sql_unique_key(name):
     _, key = sql_tables()[name]
     assert list(TABLES[name].key) == key

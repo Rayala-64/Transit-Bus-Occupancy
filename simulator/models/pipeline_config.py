@@ -9,10 +9,12 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
+from enum import StrEnum
 from pathlib import Path
+from typing import Literal
 
 import yaml
-from pydantic import Field, PositiveInt
+from pydantic import Field, PositiveInt, model_validator
 
 from simulator.models.config import StrictModel
 
@@ -51,8 +53,49 @@ class DatabaseSettings(StrictModel):
         }
 
 
+class SparkSettings(StrictModel):
+    app_name: str
+    watermark: str = Field(pattern=r"^\d+ (seconds?|minutes?)$")
+    trigger_seconds: PositiveInt
+    max_offsets_per_trigger: PositiveInt
+    starting_offsets: Literal["earliest", "latest"]
+    shuffle_partitions: PositiveInt
+    checkpoint_dir: str
+    quarantine_dir: str
+
+
+class CrowdingLevel(StrEnum):
+    LOW = "LOW"
+    MODERATE = "MODERATE"
+    HIGH = "HIGH"
+
+
+class CrowdingSettings(StrictModel):
+    moderate_from_pct: float = Field(gt=0, lt=100)
+    high_from_pct: float = Field(gt=0, le=100)
+
+    @model_validator(mode="after")
+    def thresholds_are_in_order(self) -> CrowdingSettings:
+        if self.moderate_from_pct >= self.high_from_pct:
+            raise ValueError("moderate_from_pct must be below high_from_pct")
+        return self
+
+    def level(self, occupancy_pct: float) -> CrowdingLevel:
+        if occupancy_pct >= self.high_from_pct:
+            return CrowdingLevel.HIGH
+        return CrowdingLevel.MODERATE if occupancy_pct >= self.moderate_from_pct else CrowdingLevel.LOW
+
+
+class PredictionSettings(StrictModel):
+    model_path: str
+    state_seed_hours: float = Field(gt=0, le=24)
+
+
 class PipelineSettings(StrictModel):
     database: DatabaseSettings
+    spark: SparkSettings
+    crowding: CrowdingSettings
+    prediction: PredictionSettings
 
 
 def read_env_file(path: str | Path) -> dict[str, str]:

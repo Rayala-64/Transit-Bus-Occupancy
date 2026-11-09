@@ -44,6 +44,15 @@ class TableSpec:
 TABLES: dict[str, TableSpec] = {
     spec.name: spec
     for spec in (
+        # --- reference tables (GTFS), loaded by db/gtfs_reference.py ---
+        TableSpec("gtfs_routes", ("route_id", "route_short_name", "route_long_name"), ("route_id",)),
+        TableSpec("gtfs_stops", ("stop_id", "stop_name", "stop_lat", "stop_lon"), ("stop_id",)),
+        TableSpec(
+            "gtfs_route_stops", ("route_id", "direction_id", "stop_sequence", "stop_id", "cum_dist_m"),
+            ("route_id", "direction_id", "stop_sequence"),
+        ),
+        TableSpec("gtfs_shapes", ("shape_id", "shape_pt_seq", "lat", "lon", "cum_dist_m"), ("shape_id", "shape_pt_seq")),
+        # --- time-series tables (hypertables) ---
         TableSpec(
             "vehicle_telemetry",
             (

@@ -18,12 +18,13 @@ services:
       KAFKA_PROCESS_ROLES: broker,controller
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
-      # Every client (simulator, demo consumers, PySpark) runs on the host, so the broker
-      # must tell them to come back to localhost:9092. A container needing Kafka later
-      # would get a second listener.
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_LISTENERS: PLAINTEXT://:9092,INTERNAL://:29092,CONTROLLER://:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,INTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      # Two doors into the same broker (Phase 2 PRD B16). A program on the Windows host (simulator, tests,
+      # demo consumers) uses localhost:9092. A program inside Docker (Spark) uses kafka:29092, because
+      # inside a container "localhost" would mean the container itself.
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,INTERNAL://kafka:29092
       # Single broker: internal topics cannot have more than one replica.
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
@@ -63,6 +64,34 @@ services:
       retries: 12
       start_period: 10s
 
+  # Phase 3: Spark. Not started by "docker compose up" (profile "spark"); run commands in it on demand:
+  #   docker compose build spark                                 (once; about 5 minutes the first time)
+  #   docker compose run --rm spark python -m tools.spark_readiness_check
+  # The project folder is mounted at /app, so code changes need no rebuild. The first Spark run downloads
+  # the Kafka connector from Maven (needs internet) into the spark-ivy volume, so later runs are fast.
+  spark:
+    build: ./infra/spark
+    image: bmtc-spark:4.3.0
+    profiles: ["spark"]
+    working_dir: /app
+    volumes:
+      - .:/app
+      - spark-ivy:/root/.ivy2
+    environment:
+      PYTHONPATH: /app
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      POSTGRES_HOST: timescaledb
+      POSTGRES_PORT: "5432" # the port INSIDE Docker, not the one mapped on your computer
+      POSTGRES_USER: ${POSTGRES_USER:-bmtc}
+      POSTGRES_DB: ${POSTGRES_DB:-bmtc}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    depends_on:
+      kafka:
+        condition: service_healthy
+      timescaledb:
+        condition: service_healthy
+
 volumes:
   kafka-data:
   timescale-data:
+  spark-ivy:

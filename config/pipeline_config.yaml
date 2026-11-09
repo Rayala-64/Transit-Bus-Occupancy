@@ -9,3 +9,28 @@ database:
   user: bmtc # override with POSTGRES_USER
   connect_timeout_sec: 5
   insert_page_size: 1000 # rows per INSERT statement
+
+# The streaming job (Phase 3 PRD 2.1-2.4 and amendments C8-C10). The Kafka topics come from
+# kafka_config.yaml, so the topic names exist in one place only. Paths are relative to the project
+# folder (inside the Spark container: /app).
+spark:
+  app_name: bmtc-streaming
+  watermark: 2 minutes # events older than (newest event time - this) are dropped from the stream
+  trigger_seconds: 2 # one micro-batch every 2 seconds, so an alert can appear within the 5 s limit
+  max_offsets_per_trigger: 5000 # caps one micro-batch, so a big backlog is worked off in pieces
+  starting_offsets: earliest # first run only; after that the checkpoint decides (amendment C10)
+  shuffle_partitions: 3 # Spark's default of 200 is far too many for 30 buses
+  checkpoint_dir: checkpoints # one sub-folder per query (amendment C8)
+  quarantine_dir: data/quarantine/invalid_events
+
+# Crowding labels (Phase 3 PRD D4): LOW below moderate_from_pct, MODERATE from there up to high_from_pct,
+# HIGH from high_from_pct. high_from_pct is also the overcrowding-alert threshold.
+crowding:
+  moderate_from_pct: 50
+  high_from_pct: 85
+
+# Occupancy prediction (Phase 3 PRD 3.4 and decision D2).
+prediction:
+  model_path: ml/models/lgbm_occupancy_v1.txt # loaded once when the job starts
+  # On start-up the job rebuilds its memory (headway, recent net flow) from this many hours of stored passenger events.
+  state_seed_hours: 2

@@ -74,6 +74,37 @@ docker compose up -d timescaledb                    # starts the database (Kafka
 If you change the password in `.env` after the database was first created, it will not change inside the
 database. Run `docker compose down -v` (this also deletes Kafka's data) or change it with `ALTER USER`.
 
+## Spark (Phase 3, runs in Docker)
+
+Spark runs in a Linux container, so Windows needs no `winutils.exe`. The container reaches Kafka at `kafka:29092`
+and the database at `timescaledb:5432` (set in `docker-compose.yml`). Your project folder is mounted inside it, so code
+changes need no rebuild.
+
+```
+docker compose up -d                                   # Kafka + TimescaleDB must be running
+docker compose build spark                             # once; about 10 minutes and 1.9 GB (it downloads PySpark and Java)
+docker compose run --rm spark python -m tools.spark_readiness_check    # PASS = Spark reads Kafka (closes TC-K05)
+```
+
+The first Spark run also downloads the Kafka connector from Maven (internet needed, about a minute); it is cached in a
+Docker volume afterwards. Spark is not started by `docker compose up`; you start it only when you need it.
+
+## Run the streaming job (Phase 3)
+
+Needs Kafka, TimescaleDB with the tables created and the GTFS reference loaded, and the Spark image. The job stores raw events, bus occupancy states and next-stop predictions in TimescaleDB, and publishes the states and predictions to the Kafka topics `occupancy-state` and `predictions`. Bad messages go to `data/quarantine/invalid_events/`.
+
+```
+docker compose up -d
+.venv\Scripts\python -m db.apply_schema                  # once: tables
+.venv\Scripts\python -m db.gtfs_reference                # once: routes, stops and next-stop lookup (safe to repeat)
+.venv\Scripts\python -m simulator.controller --publish --defects --hours 0.5 --no-wait     # put events in Kafka
+docker compose run --rm spark python -m streaming.spark_streaming_job --available-now      # process them, then stop
+docker compose run --rm spark python -m streaming.spark_streaming_job                       # or: keep running (Ctrl+C to stop)
+```
+
+Spark remembers how far it read in `checkpoints/`. If you reset the Kafka topics, or the job's code changes shape,
+delete the `checkpoints/` folder first, or Spark will refuse to resume.
+
 ## Train the occupancy model (Phase 3)
 
 No Kafka, database or Spark needed. The trained model is already in `ml/models/`; re-run only to reproduce it.
@@ -89,6 +120,8 @@ No Kafka, database or Spark needed. The trained model is already in `ml/models/`
 .venv\Scripts\python -m pytest -q                 # everything; Kafka and database tests are SKIPPED if the service is not running
 .venv\Scripts\python -m pytest -q -m kafka        # only the broker tests (broker must be running)
 .venv\Scripts\python -m pytest -q -m db           # only the database tests (TimescaleDB must be running)
+.venv\Scripts\python -m pytest -q -m "not spark" # everything except the slow Docker/Spark tests (about 1.5 minutes)
+.venv\Scripts\python -m pytest -q tests/spark    # the Spark job tests (about 5.5 minutes; need Docker, Kafka, TimescaleDB)
 ```
 
 ## Data and licence

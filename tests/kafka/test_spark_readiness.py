@@ -57,8 +57,35 @@ def test_any_other_spark_error_is_reported_as_a_failure_with_its_first_line():
 # --- The real thing: needs PySpark, Java and internet on the first run ---
 
 
+SPARK_IMAGE = "bmtc-spark:4.3.0"
+
+
+@pytest.mark.spark
+def test_tc_k05_spark_in_docker_reads_ten_messages_from_a_topic(scratch_settings):
+    """The path that works on Windows (Phase 3 PRD D1): Spark runs in Linux and reaches Kafka at kafka:29092."""
+    if shutil.which("docker") is None:
+        pytest.skip("Docker is not installed")
+    if subprocess.run(["docker", "image", "inspect", SPARK_IMAGE], capture_output=True).returncode != 0:
+        pytest.skip("the Spark image is not built yet (docker compose build spark)")
+
+    publisher = KafkaPublisher(scratch_settings)
+    for i in range(10):
+        publisher.publish(event("BMTC_R1_01", i))
+    publisher.close()
+    topic = scratch_settings.topic_for_event("VEHICLE_TELEMETRY").name
+
+    result = subprocess.run(
+        ["docker", "compose", "run", "--rm", "-T", "spark", "python", "-m", "tools.spark_readiness_check",
+         "--topic", topic, "--count", "10"],
+        capture_output=True, text=True, encoding="utf-8", timeout=900,
+    )
+    assert result.returncode == 0, result.stdout[-1500:] + result.stderr[-800:]
+    assert "PASS" in result.stdout
+
+
 @pytest.mark.spark
 def test_tc_k05_spark_reads_ten_messages_from_a_topic(scratch_settings):
+    """The same check with Spark installed on the host itself. Skips on a Windows host without winutils.exe."""
     if importlib.util.find_spec("pyspark") is None:
         pytest.skip("PySpark is not installed (pip install -r requirements-spark.txt)")
     if shutil.which("java") is None:

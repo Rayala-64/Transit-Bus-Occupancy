@@ -48,6 +48,10 @@ NET_FLOW_STOPS = 3  # the current stop and the 2 before it
 # A net-flow entry older than this is ignored. It guards against mixing in an earlier trip's numbers
 # when some events are missing. Stops are about 2-3 minutes apart, so 3 stops is about 8 minutes.
 NET_FLOW_MAX_AGE_SEC = 900
+# How long a bus's recent stops are remembered, counted back from its newest event. This sets how far behind the
+# newest event a visit can be replayed and still get the identical row: retention - max age = 45 minutes. A
+# micro-batch is at most 5,000 messages (about 14 minutes of event time), so a replayed batch is well inside it.
+NET_FLOW_RETENTION_SEC = 3600
 HEADWAY_HISTORY_PER_STOP = 50  # recent visits remembered per (route, direction, stop)
 
 LegLengths = Mapping[tuple[str, int], int]  # (route_id, direction_id) -> number of stops
@@ -202,10 +206,9 @@ class FeatureState:
         if stored is None or stored[0] <= visit.event_timestamp:  # an old replay never overwrites newer data
             entries[visit.stop_sequence] = (visit.event_timestamp, net)
         # Forget entries by TIME, not by stop number: after a bus finishes a leg its stop numbers start again
-        # at 1, so "far behind the highest stop number" would wrongly delete the new trip's entries. Keeping
-        # twice the age limit means any visit up to NET_FLOW_MAX_AGE_SEC behind the newest can still be replayed.
+        # at 1, so "far behind the highest stop number" would wrongly delete the new trip's entries.
         newest = max(when for when, _ in entries.values())
-        for sequence in [s for s, (when, _) in entries.items() if (newest - when).total_seconds() > 2 * NET_FLOW_MAX_AGE_SEC]:
+        for sequence in [s for s, (when, _) in entries.items() if (newest - when).total_seconds() > NET_FLOW_RETENTION_SEC]:
             del entries[sequence]
 
 
