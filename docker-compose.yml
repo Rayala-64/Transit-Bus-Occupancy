@@ -1,0 +1,47 @@
+# Local Kafka for the BMTC pipeline: one broker, KRaft mode (no ZooKeeper).
+# Phase 2 PRD section 1 and amendments B3, B7.
+#
+#   docker compose up -d                       start (first start pulls the image)
+#   python -m infra.kafka.create_topics        create the 5 topics (safe to repeat)
+#   docker compose down                        stop, keep the data
+#   docker compose down -v                     stop and delete all data (clean start)
+
+services:
+  kafka:
+    image: apache/kafka:4.1.1 # pinned on purpose: "latest" can change under you
+    container_name: bmtc-kafka
+    ports:
+      - "9092:9092" # the only port the host needs
+    environment:
+      # One node is both broker and controller.
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      # Every client (simulator, demo consumers, PySpark) runs on the host, so the broker
+      # must tell them to come back to localhost:9092. A container needing Kafka later
+      # would get a second listener.
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      # Single broker: internal topics cannot have more than one replica.
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      # Do not wait 3 s for more consumers before the first group assignment.
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # Only create_topics.py creates topics, so a typo cannot create a sixth one.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: "-Xms512m -Xmx512m" # keeps it light on a student laptop
+    volumes:
+      - kafka-data:/var/lib/kafka/data # survives restarts: needed for the replay demos
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+
+volumes:
+  kafka-data:

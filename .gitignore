@@ -7,3 +7,4 @@ __pycache__/
 # data/gtfs_processed/manifest.json.
 data/gtfs_raw/
 .claude/
+prof.out

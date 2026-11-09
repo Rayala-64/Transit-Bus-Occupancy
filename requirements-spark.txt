@@ -1,0 +1,3 @@
+# Optional: only needed for tools/spark_readiness_check.py (TC-K05). About 400 MB; needs Java 17+.
+# The Spark-Kafka connector itself is downloaded from Maven on the first run (needs internet).
+pyspark==4.3.0

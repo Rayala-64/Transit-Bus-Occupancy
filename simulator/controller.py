@@ -10,8 +10,10 @@ queue and take effect only between ticks, so a tick is never interrupted halfway
 Only the waiting between ticks depends on speed, so 1x and 10x give the same events.
 
 Usage:
-    python -m simulator.controller --dry-run --hours 1 --no-wait
-    python -m simulator.controller --dry-run --interactive
+    python -m simulator.controller --dry-run --hours 1 --no-wait      print events
+    python -m simulator.controller --publish --hours 1 --no-wait      send events to Kafka
+    python -m simulator.controller --publish --defects --hours 1      ...with duplicate / late events
+    python -m simulator.controller --dry-run --interactive            type pause / resume / speed 5 / stop
 """
 
 from __future__ import annotations
@@ -38,6 +40,7 @@ logger = logging.getLogger(__name__)
 Sink = Callable[[Event], None]
 ALLOWED_SPEEDS = (1, 5, 10)
 DEFAULT_CONFIG = Path(__file__).resolve().parent.parent / "config" / "sim_config.yaml"
+DEFAULT_KAFKA_CONFIG = DEFAULT_CONFIG.with_name("kafka_config.yaml")
 
 
 class ControllerState(StrEnum):
@@ -197,29 +200,61 @@ def _read_commands(controller: SimulationController) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run the bus simulator.")
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
-    parser.add_argument("--dry-run", action="store_true", help="print events to the console")
+    where = parser.add_mutually_exclusive_group(required=True)
+    where.add_argument("--dry-run", action="store_true", help="print events to the console")
+    where.add_argument("--publish", action="store_true", help="send events to Kafka (docker compose up -d first)")
+    parser.add_argument("--kafka-config", type=Path, default=DEFAULT_KAFKA_CONFIG)
     parser.add_argument("--hours", type=float, help="simulated hours to run (default: until stopped)")
     parser.add_argument("--no-wait", action="store_true", help="run as fast as possible")
     parser.add_argument("--interactive", action="store_true", help="read commands from the keyboard")
+    parser.add_argument("--defects", action="store_true", help="turn on duplicate / late event injection")
     args = parser.parse_args(argv)
 
-    if not args.dry_run:
-        parser.error("Kafka publishing arrives in Phase 2. Use --dry-run for now.")
     sys.stdout.reconfigure(encoding="utf-8")
     logging.basicConfig(level=logging.INFO, stream=sys.stderr, format="%(levelname)s %(message)s")
 
     config = load_config(args.config)
-    controller = SimulationController(config, console_sink, pace=not args.no_wait)
+    if args.defects:
+        config = config.model_copy(update={"defects": config.defects.model_copy(update={"enabled": True})})
+    publisher = None
+    sink: Sink = console_sink
+    if args.publish:
+        # Imported here so that a console dry run works without the Kafka library or a broker.
+        from simulator.kafka_publisher import KafkaPublisher
+        from simulator.models.kafka_config import load_kafka_config
+
+        from simulator.kafka_publisher import PublishError
+
+        publisher = KafkaPublisher(load_kafka_config(args.kafka_config))
+        try:
+            publisher.check_connection()
+        except PublishError as error:
+            logger.error("%s", error)
+            return 1
+        sink = publisher.publish
+    controller = SimulationController(config, sink, pace=not args.no_wait)
     max_ticks = None if args.hours is None else round(args.hours * 3600 / config.simulation.tick_seconds)
 
     if args.interactive:
         threading.Thread(target=_read_commands, args=(controller,), daemon=True).start()
+    exit_code = 0
     try:
         controller.start(max_ticks)
     except KeyboardInterrupt:
         logger.info("stopped by keyboard")
+    except Exception as error:  # a Kafka failure must stop the run with a clear message, not a traceback
+        if publisher is None:
+            raise
+        logger.error("stopping: %s", error)
+        exit_code = 1
+    if publisher is not None:
+        try:
+            print(publisher.close().format())
+        except Exception as error:
+            logger.error("not everything reached Kafka: %s", error)
+            exit_code = 1
     logger.info("finished at simulated time %s after %d ticks", controller.sim_time, controller.ticks)
-    return 0
+    return exit_code
 
 
 if __name__ == "__main__":

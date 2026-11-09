@@ -1,0 +1,70 @@
+# Kafka settings: the single source of truth for the producer, the topic creator and the demos.
+# Phase 2 PRD sections 2, 4 and 8. Set KAFKA_BOOTSTRAP_SERVERS to override the address.
+
+bootstrap_servers: localhost:9092
+
+producer:
+  client_id: bmtc-sim-producer
+  acks: all
+  enable_idempotence: true # needs acks=all and at most 5 requests in flight
+  max_in_flight: 5
+  retries: 5
+  delivery_timeout_ms: 30000
+  linger_ms: 10
+  batch_size: 16384
+  compression_type: lz4
+  partitioner: murmur2_random # librdkafka's default is CRC32, which is not Kafka's hash (B1)
+  flush_timeout_sec: 30
+
+consumer_groups:
+  spark: spark-transit-pipeline
+  fastapi: fastapi-live
+  demo: spark-occupancy-demo
+
+demo_consumer:
+  # 6000 ms is the broker minimum. A killed consumer is noticed after this long (B10).
+  session_timeout_ms: 6000
+  # A member hears about a rebalance on its next heartbeat, and cooperative-sticky needs two
+  # rounds, so this sets the speed of a scale-up. 1000 ms is well inside the 6000 ms session.
+  heartbeat_interval_ms: 1000
+  assignment_strategy: cooperative-sticky
+
+# Partition count is fixed at creation: changing it re-maps the keys and breaks per-vehicle
+# ordering. Replication factor is 1 because this is a single local broker.
+topics:
+  - name: vehicle-telemetry
+    event_type: VEHICLE_TELEMETRY
+    key_field: vehicle_id
+    partitions: 3
+    replication_factor: 1
+    cleanup_policy: delete
+    retention_hours: 24
+    retention_mb: 500 # per partition
+  - name: passenger-flow
+    event_type: PASSENGER_FLOW
+    key_field: vehicle_id
+    partitions: 3
+    replication_factor: 1
+    cleanup_policy: delete
+    retention_hours: 24
+    retention_mb: 500
+  # The three topics below are written by Spark in Phase 3. They are created now so that
+  # the whole topic layout exists from the start.
+  - name: occupancy-state
+    key_field: vehicle_id
+    partitions: 3
+    replication_factor: 1
+    cleanup_policy: compact,delete
+    retention_hours: 12
+  - name: predictions
+    key_field: vehicle_id
+    partitions: 3
+    replication_factor: 1
+    cleanup_policy: delete
+    retention_hours: 12
+  - name: alerts
+    key_field: route_id
+    partitions: 3
+    replication_factor: 1
+    cleanup_policy: delete
+    retention_hours: 48

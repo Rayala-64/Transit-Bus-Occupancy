@@ -3,7 +3,7 @@
 _Last updated: 2026-11-09_
 
 ## Current Phase
-Phase 1 is COMPLETE and FROZEN (git tag `phase-1-frozen`): TC-01 to TC-11 pass and calibration is within tolerance on all three targets. Next: Phase 2 (Kafka).
+Phase 1 is COMPLETE and FROZEN (git tag `phase-1-frozen`). Phase 2 (Kafka): broker, topics, publisher, consumer-group demo and tests TC-K01 to TC-K04 are done and passing against the live broker; TC-K05 (optional Spark check) is pending the PySpark install.
 
 ## Completed
 - PRD review and clarification (Batches 1 and 2).
@@ -12,6 +12,7 @@ Phase 1 is COMPLETE and FROZEN (git tag `phase-1-frozen`): TC-01 to TC-11 pass a
 - `simulator/vehicle_sim.py`: per-bus state machine (AT_STOP, IN_TRANSIT, COMPLETED layover), timetable-calibrated leg speeds, dwell, delay, staggered fleet (Phase 1 PRD A17-A23).
 - `simulator/event_generator.py` (validated events, repeatable IDs, defect injection) and `simulator/controller.py` (warm-up, start/stop/pause/resume/reset/speed, console dry run; run with `python -m simulator.controller --dry-run --hours 1 --no-wait`). Phase 1 PRD A24-A26.
 - `tools/calibrate_demand.py` (measure and tune demand; `python -m tools.calibrate_demand --tune --write`) and `Bus.advance()` fast path. Phase 1 PRD A27-A29. Demand now: lambda_base 2.453, off_peak_multiplier 0.15, alighting_rate 0.12, five demand periods (peak and shoulder split at 09:00 / 18:00); nominal_dwell_sec 19 (A27-A30).
+- Phase 2 (Kafka), see Phase 2 PRD B7-B14: `docker-compose.yml` (apache/kafka 4.1.1, KRaft), `config/kafka_config.yaml` + `simulator/models/kafka_config.py`, `infra/kafka/create_topics.py`, `simulator/kafka_publisher.py`, `--publish` / `--defects` flags on `simulator.controller`, `tools/demo_consumer_group.py`, `tools/spark_readiness_check.py`, `README.md` run guide.
 - Project scaffold: `.venv`, `requirements.txt`, `pytest.ini`, `.gitignore`, `config/sim_config.yaml`.
 - `simulator/models/config.py` and `simulator/models/events.py` (telemetry and passenger-flow schemas).
 - `simulator/gtfs_loader.py`, writing `data/gtfs_processed/` (routes, trips, stops, route_stop_visits, shapes, manifest).
@@ -23,7 +24,7 @@ Phase 1 is COMPLETE and FROZEN (git tag `phase-1-frozen`): TC-01 to TC-11 pass a
 - Fleet estimate from GTFS (trips in progress at peak): V-335E 21, 500-D 43, V-500CA 32; avg one-way trip ~95–104 min. Simulation uses 10 buses/route (synthetic).
 
 ## In Progress
-- Nothing mid-way. Waiting for approval of the Phase 2 plan.
+- Phase 2 is functionally complete. Remaining: TC-K05 on a machine with PySpark installed, then commit and tag `phase-2-complete`.
 
 ## Pending
 - Phase 2: docker-compose (Kafka KRaft), create_topics, kafka_publisher, demo_consumer_group, spark_readiness_check, tests.
@@ -45,6 +46,9 @@ Phase 1 is COMPLETE and FROZEN (git tag `phase-1-frozen`): TC-01 to TC-11 pass a
 ## Open Issues
 - Prediction horizon (next stop vs +5m) — deferred to Phase 3.
 - LLM provider, Spark state approach — deferred to Phase 3.
+- Kafka message timestamp is the real send time, not `event_timestamp` (PRD 4.1 changed by B12): Kafka 4.x refuses messages dated over 1 hour ahead of its clock. Phase 3 must read event time from the JSON `event_timestamp`, not from Kafka's timestamp column.
+- The real topics currently hold test data from manual runs (about 13,500 telemetry and 420 passenger-flow messages). Wipe with `docker compose down -v` before a demo or the Phase 3 work.
+- A hard-killed consumer is replaced after about 6.7 s (session timeout 6 s), slower than the PRD's 5 s for a clean leave (B10).
 - Known observations, not bugs (Phase 1 PRD A30): delay up to +24 min at stops on evening-peak legs (more dwell at crowded stops plus 12% slower peak speed); up to 202 m position jump between legs at a terminal (GTFS uses different stops per direction).
 - Calibration noise: tiny parameter changes move occupancy by 1-2 points (Poisson draws change), so do not over-tune. The tuner prints metrics for unrounded values but writes rounded ones; run `python -m tools.calibrate_demand` after `--write` to see the real numbers.
 
@@ -52,7 +56,7 @@ Phase 1 is COMPLETE and FROZEN (git tag `phase-1-frozen`): TC-01 to TC-11 pass a
 Python 3.12.10, Docker 29.0.1, Java 17, Git 2.51. Run everything with `.venv\Scripts\python`.
 
 ## Latest Test Results
-2026-11-09: `pytest` 210 passed. TC-01 to TC-11 pass (TC-10 and crowded share checked for seeds 42, 7, 99, 2026). Seed 42: peak 55.9% (target 56.4), off-peak 19.8% (19.5), >=85% share 5.9% (3.5). Hourly occupancy (%): 5 6 6 6 6 5 6 6 | 54 58 18 6 | 35 46 46 46 | 17 58 57 35 | 8 6 5 6. 24 h with defects: 5.04% duplicates, 3.01% late, 0.49% very late. Journey vs timetable: off-peak within 3%; peak 16-21% longer.
+2026-11-09: `pytest` 296 collected: 295 passed, 1 skipped (TC-K05 real Spark run: PySpark not installed yet). Phase 1 results as before (peak 55.9%, off-peak 19.8%, crowded 5.9%). Phase 2 with the live broker: TC-K01 pass (5 topics, 3 partitions, RF 1, leader 1, retention as specified, auto-create off). TC-K02 pass (50 events for one bus on one partition with offsets rising by 1; broker partition equals Python murmur2 for all 30 buses; spread 7/15/8). TC-K03 pass (1->3 consumers 2.2 s, 3->2 1.0 s, crash recovery 6.7 s). TC-K04 pass (lag 0 -> 150 -> 0, 150 events replayed, none lost). End to end: 2,226 events sent = delivered; broker offsets (13,483 telemetry, 420 passenger-flow) equal the publisher's counts across two runs; with defects on, 11,677 sent vs 11,129 unique (Kafka keeps the duplicates). With no broker, the Kafka tests are skipped and `--publish` exits with code 1 and a clear message in about 5 s.
 
 ## Next Recommended Task
-Phase 2 plan (Kafka): docker-compose.yml (KRaft), infra/kafka/create_topics.py, simulator/kafka_publisher.py, consumer-group demo, Spark readiness check, tests TC-K01 to TC-K05. Write the plan and get approval before building.
+Phase 3 (Spark Structured Streaming, LightGBM, TimescaleDB): write the plan and get approval first. Resolve the deferred items (prediction horizon, Spark state approach).

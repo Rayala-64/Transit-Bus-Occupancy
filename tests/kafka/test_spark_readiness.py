@@ -1,0 +1,67 @@
+"""TC-K05: Spark can read our topic. Optional: skipped unless PySpark is installed."""
+
+from __future__ import annotations
+
+import importlib.util
+import shutil
+import subprocess
+import sys
+
+import pytest
+
+from tools.spark_readiness_check import check_messages
+from simulator.kafka_publisher import KafkaPublisher
+from tests.kafka.conftest import make_event as event
+
+
+# --- The message checks: plain Python, always run ---
+
+
+def good_row(i=0, vehicle="BMTC_R1_01"):
+    return vehicle, event(vehicle, i).model_dump_json()
+
+
+def test_good_messages_pass():
+    assert check_messages([good_row(i) for i in range(10)], 10) is None
+
+
+def test_too_few_messages_say_how_to_publish_more():
+    reason = check_messages([good_row()], 10)
+    assert "only 1 messages" in reason and "--publish" in reason
+
+
+def test_invalid_json_is_reported():
+    assert "not valid JSON" in check_messages([("k", "{broken")] * 10, 10)
+
+
+def test_key_must_match_the_vehicle_in_the_payload():
+    row = ("BMTC_R9_09", event("BMTC_R1_01", 0).model_dump_json())
+    assert "does not match vehicle_id" in check_messages([row] * 10, 10)
+
+
+def test_missing_event_id_is_reported():
+    assert "missing event_id" in check_messages([("BMTC_R1_01", '{"vehicle_id": "BMTC_R1_01"}')] * 10, 10)
+
+
+# --- The real thing: needs PySpark, Java and internet on the first run ---
+
+
+@pytest.mark.spark
+def test_tc_k05_spark_reads_ten_messages_from_a_topic(scratch_settings):
+    if importlib.util.find_spec("pyspark") is None:
+        pytest.skip("PySpark is not installed (pip install -r requirements-spark.txt)")
+    if shutil.which("java") is None:
+        pytest.skip("Java is not installed")
+
+    publisher = KafkaPublisher(scratch_settings)
+    for i in range(10):
+        publisher.publish(event("BMTC_R1_01", i))
+    publisher.close()
+    topic = scratch_settings.topic_for_event("VEHICLE_TELEMETRY").name
+
+    result = subprocess.run(
+        [sys.executable, "-m", "tools.spark_readiness_check", "--topic", topic, "--count", "10"],
+        capture_output=True, text=True, encoding="utf-8", timeout=600,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr[-800:]
+    assert "PASS" in result.stdout
