@@ -40,19 +40,23 @@ dwell:
   sec_per_passenger: 0.5
 
 schedule:
-  nominal_dwell_sec: 18 # typical dwell assumed when calibrating leg speeds (measured all-day mean: 17.7 s)
+  nominal_dwell_sec: 19 # typical dwell assumed when calibrating leg speeds (measured all-day mean: 18.9 s)
   layover_sec: 120 # wait at the terminal between legs
   delay_noise_sigma_sec: 10
 
 demand:
   # lambda_base and off_peak_multiplier were set by: python -m tools.calibrate_demand --tune --write
-  lambda_base: 2.52
+  lambda_base: 2.453
   alighting_rate: 0.12
-  off_peak_multiplier: 0.026
+  off_peak_multiplier: 0.15
   time_periods:
-    - { name: morning_peak, start: "08:00", end: "10:00", multiplier: 2.4, is_peak: true }
+    # The peak periods end where the calibration's peak window ends (09:00 and 18:00).
+    # The shoulders keep is_peak true, so traffic is still slower from 08:00-10:00 and 17:00-19:30.
+    - { name: morning_peak, start: "08:00", end: "09:00", multiplier: 2.4, is_peak: true }
+    - { name: morning_shoulder, start: "09:00", end: "10:00", multiplier: 1.2, is_peak: true }
     - { name: afternoon, start: "12:00", end: "16:00", multiplier: 1.2, is_peak: false }
-    - { name: evening_peak, start: "17:00", end: "19:30", multiplier: 2.5, is_peak: true }
+    - { name: evening_peak, start: "17:00", end: "18:00", multiplier: 2.5, is_peak: true }
+    - { name: evening_shoulder, start: "18:00", end: "19:30", multiplier: 1.2, is_peak: true }
   stop_position:
     origin: { boarding: 1.5, alighting: 0.3 }
     hub: { boarding: 1.4, alighting: 1.0 }

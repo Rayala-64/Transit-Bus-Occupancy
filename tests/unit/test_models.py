@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from datetime import time
 from pathlib import Path
 
 import pytest
@@ -175,7 +176,8 @@ def test_project_config_loads_with_approved_values():
 
 def test_quoted_times_are_read_as_times():
     period = load_config(CONFIG_PATH).demand.time_periods[0]
-    assert (period.start.hour, period.end.hour) == (8, 10)
+    assert (period.start.hour, period.end.hour) == (8, 9)
+    assert isinstance(period.start, time)  # YAML would read an unquoted 08:00 as a number
 
 
 def test_config_paths_resolve_from_the_project_root():
@@ -208,9 +210,16 @@ def test_config_rejects_more_seats_than_capacity(raw_config):
 
 
 def test_config_rejects_overlapping_time_periods(raw_config):
-    raw_config["demand"]["time_periods"][1]["start"] = "09:00"
-    with pytest.raises(ValidationError):
+    periods = raw_config["demand"]["time_periods"]
+    periods[1]["start"] = "08:30"  # the morning shoulder now starts inside the morning peak (08:00-09:00)
+    with pytest.raises(ValidationError, match="overlap"):
         SimConfig.model_validate(raw_config)
+
+
+def test_config_accepts_periods_that_touch_without_overlapping(raw_config):
+    periods = raw_config["demand"]["time_periods"]
+    assert periods[0]["end"] == periods[1]["start"]  # 09:00 ends one period and starts the next
+    SimConfig.model_validate(raw_config)
 
 
 def test_config_rejects_unsupported_speed(raw_config):

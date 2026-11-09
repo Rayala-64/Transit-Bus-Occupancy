@@ -49,12 +49,27 @@ def test_tc10_holds_for_other_random_seeds(config, routes, seed):
     assert result.off_peak_pct == pytest.approx(cal.off_peak_mean_occupancy_pct, abs=cal.tolerance_points)
 
 
-def test_calibration_is_the_documented_gap_in_the_crowded_share(baseline, config):
-    """The share of buses >= 85% full is reported but not part of TC-10 (see development_status.md).
+def test_crowded_share_is_within_tolerance_of_the_reference(baseline, config):
+    """The share of buses >= 85% full is not part of TC-10, but it is calibrated too (A27, A28)."""
+    cal = config.calibration
+    assert baseline.critical_pct == pytest.approx(cal.critical_share_pct, abs=cal.tolerance_points)
 
-    This test only guards against it getting much worse without anyone noticing.
-    """
-    assert baseline.critical_pct < config.calibration.critical_share_pct + 10
+
+@pytest.mark.parametrize("seed", [7, 99, 2026])
+def test_crowded_share_holds_for_other_random_seeds(config, routes, seed):
+    cal = config.calibration
+    result = measure(with_seed(config, seed), routes)
+    assert result.critical_pct == pytest.approx(cal.critical_share_pct, abs=cal.tolerance_points)
+
+
+def test_night_and_midday_demand_is_low_but_not_zero(baseline):
+    """Buses are never empty outside the peaks (A27)."""
+    hourly = baseline.hourly_pct
+    night = sum(hourly[0:6]) / 6
+    midday = sum(hourly[12:16]) / 4
+    assert night >= 3, f"night occupancy {night:.1f}%"
+    assert midday > 2 * night
+    assert all(h >= 3 for h in hourly), f"an hour is almost empty: {[round(x) for x in hourly]}"
 
 
 def test_tc05_occupancy_has_a_morning_and_an_evening_peak(baseline):

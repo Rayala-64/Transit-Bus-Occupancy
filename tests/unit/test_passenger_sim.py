@@ -26,12 +26,24 @@ def run_stops(sim, seed, n, occupancy_start=0, clock=time(8, 30), band="hub"):
 
 
 def test_time_multiplier_by_period(sim):
-    assert sim.time_multiplier(time(8, 0)) == 2.4
-    assert sim.time_multiplier(time(9, 59)) == 2.4
     off_peak = sim._demand.off_peak_multiplier  # the calibration tool changes this value
-    assert sim.time_multiplier(time(10, 0)) == off_peak  # end is exclusive, off-peak
+    assert sim.time_multiplier(time(8, 0)) == 2.4
+    assert sim.time_multiplier(time(8, 59)) == 2.4
+    assert sim.time_multiplier(time(9, 0)) == 1.2  # morning shoulder starts, end of the peak is exclusive
+    assert sim.time_multiplier(time(9, 59)) == 1.2
+    assert sim.time_multiplier(time(10, 0)) == off_peak
     assert sim.time_multiplier(time(13, 0)) == 1.2
+    assert sim.time_multiplier(time(17, 0)) == 2.5
+    assert sim.time_multiplier(time(18, 0)) == 1.2  # evening shoulder
+    assert sim.time_multiplier(time(19, 29)) == 1.2
+    assert sim.time_multiplier(time(19, 30)) == off_peak
     assert sim.time_multiplier(time(23, 0)) == off_peak
+
+
+def test_peak_flag_covers_the_shoulders_so_traffic_stays_slow(sim):
+    # Demand drops in the shoulders (09-10, 18-19:30) but the roads are still congested.
+    assert all(sim.is_peak(time(h, m)) for h, m in [(8, 0), (9, 30), (9, 59), (17, 0), (18, 30), (19, 29)])
+    assert not any(sim.is_peak(time(h, m)) for h, m in [(7, 59), (10, 0), (16, 59), (19, 30)])
 
 
 def test_peak_flag(sim):
