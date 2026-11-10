@@ -76,7 +76,7 @@ services:
     working_dir: /app
     volumes:
       - .:/app
-      - spark-ivy:/root/.ivy2
+      - spark-ivy:/root/.ivy2.5.2  # Spark 4.3.0 keeps its package cache here (not /root/.ivy2)
     environment:
       PYTHONPATH: /app
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092

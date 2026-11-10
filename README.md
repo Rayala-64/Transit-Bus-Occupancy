@@ -91,7 +91,7 @@ Docker volume afterwards. Spark is not started by `docker compose up`; you start
 
 ## Run the streaming job (Phase 3)
 
-Needs Kafka, TimescaleDB with the tables created and the GTFS reference loaded, and the Spark image. The job stores raw events, bus occupancy states and next-stop predictions in TimescaleDB, and publishes the states and predictions to the Kafka topics `occupancy-state` and `predictions`. Bad messages go to `data/quarantine/invalid_events/`.
+Needs Kafka, TimescaleDB with the tables created and the GTFS reference loaded, and the Spark image. The job stores raw events, bus occupancy states and next-stop predictions in TimescaleDB, and publishes the states and predictions to the Kafka topics `occupancy-state` and `predictions`, raises an overcrowding alert (table and topic `alerts`) when a bus reaches 85 %, and keeps 5-minute route summaries in `window_aggregate`. Bad messages go to `data/quarantine/invalid_events/`.
 
 ```
 docker compose up -d
@@ -104,6 +104,26 @@ docker compose run --rm spark python -m streaming.spark_streaming_job           
 
 Spark remembers how far it read in `checkpoints/`. If you reset the Kafka topics, or the job's code changes shape,
 delete the `checkpoints/` folder first, or Spark will refuse to resume.
+
+## Start the pipeline from a clean slate (DELETES data)
+
+Do this before a demo, or when Spark refuses to resume (for example after the topics were deleted or the job changed).
+It removes the contents of the two input topics, the four output tables and Spark's progress. It keeps the GTFS
+reference tables and the trained model.
+
+```
+docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --delete --topic vehicle-telemetry
+docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --delete --topic passenger-flow
+docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --delete --topic occupancy-state
+docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --delete --topic predictions
+docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --delete --topic alerts
+.venv\Scripts\python -m infra.kafka.create_topics                       # re-creates the deleted topics
+docker compose exec timescaledb psql -U bmtc -d bmtc -c "TRUNCATE vehicle_telemetry, passenger_flow, occupancy_state, predictions, alerts, window_aggregate"
+rmdir /s /q checkpoints data\quarantine                                   # Spark's progress and the bad-message log
+```
+
+In Git Bash put `MSYS_NO_PATHCONV=1` in front of the `docker compose exec kafka` lines. If you changed `POSTGRES_USER` or
+`POSTGRES_DB` in `.env`, use those names instead of `bmtc`.
 
 ## Train the occupancy model (Phase 3)
 

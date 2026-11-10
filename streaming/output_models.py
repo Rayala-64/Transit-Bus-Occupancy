@@ -9,6 +9,7 @@ produces identical messages and rows.
 
 from __future__ import annotations
 
+from enum import StrEnum
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, NonNegativeInt, PositiveInt
@@ -70,4 +71,35 @@ class PredictionEvent(OutputEvent):
             "direction_id": self.direction_id, "current_stop_id": self.current_stop_id,
             "predicted_next_stop_id": self.predicted_next_stop_id, "predicted_occupancy_pct": self.predicted_occupancy_pct,
             "predicted_crowding_level": self.predicted_crowding_level.value, "model_version": self.model_version,
+        }
+
+
+ALERT_ID_PATTERN = r"^alert_[0-9a-f]{16}$"
+
+
+class AlertType(StrEnum):
+    OVERCROWDING = "OVERCROWDING"  # a bus has just reached the crowded level
+    PREDICTED_OVERCROWDING = "PREDICTED_OVERCROWDING"  # the model expects it to reach that level at the next stop
+
+
+class AlertEvent(OutputEvent):
+    """An overcrowding alert. Topic alerts, key route_id (so one route's alerts stay in order)."""
+
+    event_type: Literal["TRANSIT_ALERT"] = "TRANSIT_ALERT"
+    alert_id: str = Field(pattern=ALERT_ID_PATTERN)  # a hash of the source event and the alert type: replay-safe
+    created_at: EventTime  # the EVENT time of the passenger event that caused it, never the wall clock
+    stop_id: str  # where the bus is (OVERCROWDING) or where it is expected to be crowded (PREDICTED_OVERCROWDING)
+    alert_type: AlertType
+    severity: Literal["HIGH"] = "HIGH"
+    occupancy_pct: float = Field(ge=0, le=100)
+    predicted_occupancy_pct: float | None = Field(ge=0, le=100)
+    message: str
+
+    def to_row(self) -> dict:
+        """The alerts table row (columns match db/db_writer.TABLES)."""
+        return {
+            "created_at": self.created_at, "alert_id": self.alert_id, "route_id": self.route_id,
+            "vehicle_id": self.vehicle_id, "stop_id": self.stop_id, "alert_type": self.alert_type.value,
+            "severity": self.severity, "occupancy_pct": self.occupancy_pct,
+            "predicted_occupancy_pct": self.predicted_occupancy_pct, "message": self.message,
         }

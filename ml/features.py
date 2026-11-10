@@ -145,6 +145,11 @@ class FeatureState:
         # (route, direction, stop) -> sorted [(time, vehicle)]
         self._stop_visits: dict[tuple[str, int, str], list[tuple[datetime, str]]] = defaultdict(list)
 
+    def can_observe(self, visit: StopVisit) -> bool:
+        """False for a visit on a leg we know nothing about, or at a stop number outside the leg."""
+        num_stops = self._leg_lengths.get((visit.route_id, visit.direction_id))
+        return num_stops is not None and 1 <= visit.stop_sequence <= num_stops
+
     def observe(self, visit: StopVisit) -> FeatureRow:
         """Features for this visit, then remember it. Uses only the past: nothing after this visit's time."""
         num_stops = self._leg_lengths.get((visit.route_id, visit.direction_id))

@@ -1,6 +1,6 @@
 """The Spark Structured Streaming job (Phase 3 PRD section 2): read, check, quarantine, deduplicate, store,
 and now also work out each bus's occupancy state and predict its occupancy after the next stop.
-Alerts and window summaries are added in the next milestone.
+It also raises overcrowding alerts and keeps the 5-minute route summaries.
 
     Kafka (vehicle-telemetry + passenger-flow)
           |
@@ -8,8 +8,8 @@ Alerts and window summaries are added in the next milestone.
           |-- bad  --> data/quarantine/invalid_events/*.json             (query "quarantine")
           '-- good --> watermark 2 min --> drop repeated event_id         (query "events")
                  '--> foreachBatch:  features + LightGBM                 (streaming/enrichment.py)
-                        1. ONE database transaction: raw events, occupancy_state, predictions
-                        2. then Kafka: topics occupancy-state and predictions (key vehicle_id)
+                        1. ONE database transaction: raw events, occupancy_state, predictions, alerts, 5-minute summaries
+                        2. then Kafka: occupancy-state, predictions (key vehicle_id) and alerts (key route_id)
 
 Guarantees (amendment C7), stated honestly:
   * Spark's checkpoint remembers the Kafka offsets and the deduplication state, so after a crash the job
@@ -39,6 +39,7 @@ from pyspark.sql import functions as F
 from db.db_writer import connect, upsert_many
 from db.gtfs_reference import next_stop_lookup
 from db.queries import recent_passenger_visits
+from db.windows import refresh_windows, window_bounds
 from ml.features import FeatureState, StopVisit
 from ml.model import OccupancyModel
 from simulator.models.kafka_config import KafkaSettings, load_kafka_config
@@ -149,6 +150,7 @@ def make_batch_writer(settings: PipelineSettings, enricher: Enricher, bootstrap:
     password = database_password()
     state_topic = topic_prefix + kafka.topic("occupancy-state").name
     prediction_topic = topic_prefix + kafka.topic("predictions").name
+    alert_topic = topic_prefix + kafka.topic("alerts").name
 
     def write_batch(batch: DataFrame, batch_id: int) -> None:
         messages = [row["value"] for row in batch.select("value").collect()]  # small batches: plain Python lists
@@ -159,15 +161,21 @@ def make_batch_writer(settings: PipelineSettings, enricher: Enricher, bootstrap:
         enriched = enricher.process([visit_from_event(e) for e in events if e.event_type == "PASSENGER_FLOW"])
         tables["occupancy_state"] = [s.to_row() for s in enriched.occupancy_states]
         tables["predictions"] = [p.to_row() for p in enriched.predictions]
+        tables["alerts"] = [a.to_row() for a in enriched.alerts]
+        bounds = window_bounds(e.event_timestamp for e in events)  # the 5-minute windows this batch touched
 
         connection = connect(settings.database, password)
         try:
-            written = upsert_many(connection, tables, settings.database.insert_page_size)
+            written = upsert_many(
+                connection, tables, settings.database.insert_page_size,
+                after_write=(lambda cursor: refresh_windows(cursor, *bounds)) if bounds else None,
+            )
         finally:
             connection.close()
         # Only after the database commit. A crash between the two is repaired by the replay (idempotent).
         publish(batch.sparkSession, bootstrap, state_topic, [(s.vehicle_id, s.model_dump_json()) for s in enriched.occupancy_states])
         publish(batch.sparkSession, bootstrap, prediction_topic, [(p.vehicle_id, p.model_dump_json()) for p in enriched.predictions])
+        publish(batch.sparkSession, bootstrap, alert_topic, [(a.route_id, a.model_dump_json()) for a in enriched.alerts])
         # "received" is what Spark's own deduplication let through; "stored" is rows written per table.
         logger.info("batch %d: received %d messages, stored %s", batch_id, len(messages), written)
 

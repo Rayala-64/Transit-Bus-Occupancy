@@ -14,7 +14,7 @@ tests/unit/test_db_writer.py checks that the registry matches db/init_schema.sql
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -138,11 +138,14 @@ def upsert_statement(spec: TableSpec) -> sql.Composed:
 
 
 def upsert_many(
-    conn: Connection, batches: Mapping[str, Sequence[Row]], page_size: int = 1000
+    conn: Connection, batches: Mapping[str, Sequence[Row]], page_size: int = 1000,
+    after_write: Callable[[Any], None] | None = None,
 ) -> dict[str, int]:
     """Write rows for several tables in one transaction. Returns rows written per table.
 
     Calling it again with the same rows leaves the tables unchanged. If anything fails, nothing is stored.
+    `after_write(cursor)`, if given, runs in the SAME transaction after the rows are written (used to refresh the
+    window summaries), so the rows and anything derived from them are stored together or not at all.
     """
     unknown = sorted(set(batches) - set(TABLES))
     if unknown:
@@ -155,6 +158,8 @@ def upsert_many(
                 if values:
                     execute_values(cursor, upsert_statement(TABLES[name]), values, page_size=page_size)
                 written[name] = len(values)
+            if after_write is not None:
+                after_write(cursor)
     logger.debug("upserted %s", written)
     return written
 

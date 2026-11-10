@@ -26,6 +26,7 @@ from confluent_kafka import Producer
 from db.apply_schema import apply_schema
 from db.db_writer import connect
 from db.gtfs_reference import load_gtfs
+from db.windows import refresh_windows
 from simulator.models.pipeline_config import MissingPasswordError, load_pipeline_config
 from tests.kafka.conftest import admin, kafka_settings, scratch_settings  # noqa: F401  (fixtures reused here)
 from simulator.models.events import PassengerFlowEvent
@@ -66,8 +67,12 @@ def real_db(spark_image) -> Iterator:
 
     def clean() -> None:
         with conn, conn.cursor() as cursor:
-            for table in ("passenger_flow", "vehicle_telemetry", "occupancy_state", "predictions"):
+            for table in ("passenger_flow", "vehicle_telemetry", "occupancy_state", "predictions", "alerts"):
                 cursor.execute(f"DELETE FROM {table} WHERE vehicle_id LIKE %s", (TEST_VEHICLES,))
+            # The 5-minute summaries of the test hours are rebuilt from whatever real events remain there.
+            low, high = T0 - timedelta(hours=1), T0 + timedelta(hours=3)
+            cursor.execute("DELETE FROM window_aggregate WHERE window_start >= %s AND window_start < %s", (low, high))
+            refresh_windows(cursor, low, high)
 
     clean()
     yield conn
@@ -142,3 +147,33 @@ def make_stop_event(number: int, vehicle: str, sequence: int, stop_id: str, seco
         total_capacity=60, available_capacity=60 - current, seated_passengers=min(current, 40),
         standing_passengers=max(0, current - 40),
     )
+
+
+def start_job(settings, run_dir: Path, name: str, log_name: str = "job.log") -> subprocess.Popen:
+    """Start the job in the background in continuous mode (like a real deployment). Output goes to a file in run_dir."""
+    log = (run_dir / log_name).open("w", encoding="utf-8")
+    return subprocess.Popen(
+        ["docker", "compose", "run", "--rm", "-T", "--name", name, "spark", "python", "-m", "streaming.spark_streaming_job",
+         "--topic-prefix", topic_prefix(settings),
+         "--checkpoint-dir", (run_dir / "checkpoints").as_posix(), "--quarantine-dir", (run_dir / "quarantine").as_posix()],
+        stdout=log, stderr=subprocess.STDOUT,
+    )
+
+
+def stop_job(name: str, process: subprocess.Popen) -> None:
+    """Stop the container (docker rm -f) and wait for the starter process to end."""
+    subprocess.run(["docker", "rm", "-f", name], capture_output=True)
+    try:
+        process.wait(timeout=60)
+    except subprocess.TimeoutExpired:
+        process.kill()
+
+
+def kill_job(name: str, process: subprocess.Popen) -> None:
+    """A hard stop, like a crash or a power cut: SIGKILL, no chance to finish the batch or flush anything."""
+    subprocess.run(["docker", "kill", name], capture_output=True)
+    try:
+        process.wait(timeout=60)
+    except subprocess.TimeoutExpired:
+        process.kill()
+    subprocess.run(["docker", "rm", "-f", name], capture_output=True)  # make sure the name is free
