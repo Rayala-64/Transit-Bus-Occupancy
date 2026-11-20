@@ -14,7 +14,8 @@ from db.db_writer import TABLES, TableSpec, prepare_rows, upsert_many
 
 SCHEMA_TEXT = Path("db/init_schema.sql").read_text(encoding="utf-8")
 TIME_SERIES = ["alerts", "occupancy_state", "passenger_flow", "predictions", "vehicle_telemetry", "window_aggregate"]
-REFERENCE = ["gtfs_route_stops", "gtfs_routes", "gtfs_shapes", "gtfs_stops"]
+API_ONLY = ["operator_actions"]  # written by the API (Phase 5), not by Spark, so not in the writer registry
+REFERENCE = ["gtfs_route_shapes", "gtfs_route_stops", "gtfs_routes", "gtfs_shapes", "gtfs_stops"]
 SPEC = TableSpec("t", ("a", "b", "c"), ("a", "b"))
 
 
@@ -39,6 +40,16 @@ def sql_tables() -> dict[str, tuple[list[str], list[str]]]:
 
 
 # --- the registry matches the SQL file ---
+
+
+def test_every_sql_table_is_either_in_the_writer_registry_or_a_known_api_only_table():
+    assert sorted(sql_tables()) == sorted(TIME_SERIES + REFERENCE + API_ONLY)
+
+
+def test_the_audit_table_only_allows_the_three_actions_and_two_decisions():
+    body = SCHEMA_TEXT[SCHEMA_TEXT.index("CREATE TABLE IF NOT EXISTS operator_actions"):]
+    for word in ("APPROVED", "REJECTED", "DISPATCH_RESERVE_BUS", "HOLD_AT_STOP_FOR_HEADWAY", "SHORT_TURN_BUS"):
+        assert word in body
 
 
 def test_the_writer_knows_exactly_the_six_time_series_and_four_reference_tables():

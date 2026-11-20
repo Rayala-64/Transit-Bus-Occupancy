@@ -18,10 +18,19 @@ def rows():
     return reference_rows(PROCESSED)
 
 
-def test_all_four_tables_are_produced_with_the_registry_columns(rows):
-    assert set(rows) == {"gtfs_routes", "gtfs_stops", "gtfs_route_stops", "gtfs_shapes"}
+def test_all_reference_tables_are_produced_with_the_registry_columns(rows):
+    assert set(rows) == {"gtfs_routes", "gtfs_stops", "gtfs_route_stops", "gtfs_shapes", "gtfs_route_shapes"}
     for table, table_rows in rows.items():
         assert table_rows and all(set(r) == set(TABLES[table].columns) for r in table_rows)
+
+
+def test_every_leg_has_exactly_one_existing_polyline(rows):
+    """Phase 4 amendment A2: 3 routes x 2 directions = 6 legs, each linked to a real shape (the ids are spelt inconsistently)."""
+    legs = rows["gtfs_route_shapes"]
+    assert len(legs) == 6 and len({(r["route_id"], r["direction_id"]) for r in legs}) == 6
+    shape_ids = {r["shape_id"] for r in rows["gtfs_shapes"]}
+    assert all(r["shape_id"] in shape_ids for r in legs)
+    assert len({r["shape_id"] for r in legs}) == 6  # no two legs share a polyline
 
 
 def test_row_counts_match_the_feed(rows):

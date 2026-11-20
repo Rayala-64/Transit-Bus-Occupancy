@@ -52,6 +52,7 @@ TABLES: dict[str, TableSpec] = {
             ("route_id", "direction_id", "stop_sequence"),
         ),
         TableSpec("gtfs_shapes", ("shape_id", "shape_pt_seq", "lat", "lon", "cum_dist_m"), ("shape_id", "shape_pt_seq")),
+        TableSpec("gtfs_route_shapes", ("route_id", "direction_id", "shape_id", "headsign"), ("route_id", "direction_id")),
         # --- time-series tables (hypertables) ---
         TableSpec(
             "vehicle_telemetry",

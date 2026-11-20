@@ -42,6 +42,16 @@ CREATE TABLE IF NOT EXISTS gtfs_shapes (
     PRIMARY KEY (shape_id, shape_pt_seq)
 );
 
+-- Which polyline belongs to which leg (Phase 4 amendment A2). shape_id spelling differs between legs
+-- ("V-335E UP" / "335-E DOWN"), so the link comes from trips.csv, never from building the name.
+CREATE TABLE IF NOT EXISTS gtfs_route_shapes (
+    route_id      TEXT NOT NULL,
+    direction_id  SMALLINT NOT NULL CHECK (direction_id IN (0, 1)),
+    shape_id      TEXT NOT NULL,
+    headsign      TEXT,
+    PRIMARY KEY (route_id, direction_id)
+);
+
 -- ---------------------------------------------------------------- time-series tables (hypertables)
 
 CREATE TABLE IF NOT EXISTS vehicle_telemetry (
@@ -152,3 +162,20 @@ SELECT create_hypertable('alerts', 'created_at', if_not_exists => TRUE);
 CREATE INDEX IF NOT EXISTS idx_pred_route_time ON predictions (route_id, prediction_time DESC);
 CREATE INDEX IF NOT EXISTS idx_alerts_route_time ON alerts (route_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_occ_route_time ON occupancy_state (route_id, event_timestamp DESC);
+
+-- ---------------------------------------------------------------- audit log written by the API (Phase 5)
+-- Every decision an operator takes on an action proposed by the AI assistant. Plain table, not a hypertable:
+-- a few rows per demo. It is the ONLY table the API writes (everything else is written by Spark).
+CREATE TABLE IF NOT EXISTS operator_actions (
+    action_id          BIGSERIAL PRIMARY KEY,
+    decided_at         TIMESTAMPTZ NOT NULL DEFAULT now(),   -- wall clock: when the person clicked
+    sim_time           TIMESTAMPTZ,                          -- the simulator's newest event time at that moment
+    status             TEXT NOT NULL CHECK (status IN ('APPROVED', 'REJECTED')),
+    action_type        TEXT NOT NULL CHECK (action_type IN ('DISPATCH_RESERVE_BUS', 'HOLD_AT_STOP_FOR_HEADWAY', 'SHORT_TURN_BUS')),
+    route_id           TEXT NOT NULL,
+    target_vehicle_id  TEXT,
+    target_stop_id     TEXT,
+    rationale          TEXT NOT NULL,
+    thread_id          TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_operator_actions_time ON operator_actions (decided_at DESC);

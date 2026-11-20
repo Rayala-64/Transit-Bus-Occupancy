@@ -6,3 +6,10 @@ pytest==9.2.0
 confluent-kafka==2.16.1
 psycopg2-binary==2.9.13
 lightgbm==4.7.0
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+httpx==0.28.1
+websockets==17.4
+langgraph==1.2.23
+langchain-core==1.8.3
+langchain-google-genai==4.5.1

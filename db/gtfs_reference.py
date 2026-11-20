@@ -53,6 +53,10 @@ def reference_rows(processed_dir: str | Path) -> dict[str, list[dict]]:
              "lon": float(r["shape_pt_lon"]), "cum_dist_m": float(r["cum_dist_m"])}
             for r in read_csv(folder / "shapes.csv")
         ],
+        "gtfs_route_shapes": [
+            {"route_id": r["route_id"], "direction_id": int(r["direction_id"]), "shape_id": r["shape_id"], "headsign": r["trip_headsign"]}
+            for r in read_csv(folder / "trips.csv")
+        ],
     }
 
 

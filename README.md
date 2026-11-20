@@ -134,9 +134,48 @@ No Kafka, database or Spark needed. The trained model is already in `ml/models/`
 .venv\Scripts\python -m ml.train_lightgbm             # about 5 seconds: trains, compares with two baselines, prints TC-S03 PASS/FAIL
 ```
 
+## Run the API (Phase 4)
+
+Needs TimescaleDB running (`docker compose up -d timescaledb`) and the schema + GTFS loaded (`python -m db.apply_schema`, `python -m db.gtfs_reference`). Kafka is only needed for the Kafka-lag number.
+
+```
+.venv\Scripts\python -m uvicorn backend.main:app_factory --factory --port 8000
+```
+
+Open http://localhost:8000/docs to try every endpoint. The live feed is `ws://localhost:8000/ws/live` (frames: SNAPSHOT, FLEET_UPDATE, NEW_ALERT, STATUS).
+Optional settings (in `.env`): `API_CORS_ORIGINS` (default the dashboard on port 3000), `LIVE_POLL_SECONDS` (default 1), `API_POOL_SIZE` (default 4).
+Times in the database are the simulator's clock, so "latest" always means the newest event, not the computer's time.
+
+## Run the dashboard (Phase 4)
+
+Three programs, each in its own terminal. The first two are enough to see the routes and the buses of the saved demo run; to see buses move, also start the simulator and the Spark job (sections above).
+
+```
+docker compose up -d kafka timescaledb
+.venv\Scripts\python -m uvicorn backend.main:app_factory --factory --port 8000     # the API
+cd frontend
+npm install            # first time only
+npm run dev            # the dashboard: http://localhost:3000
+```
+
+Use the toggle at the top: **Commuter** (plan a trip: choose the route, then the stop where you get on and the stop where you get off) or **Operator** (alerts, the whole fleet, route summary, data pipeline). The screen says "No new data" when the simulator is not running. Tests: `cd frontend && npm test`.
+
+## Run the AI assistant (Phase 5)
+
+The assistant is a LangGraph agent (a coordinator and two specialists, Commuter and Operator) powered by Google Gemini. It looks up live numbers with tools and never calculates them itself; every answer has a "How I got this answer" list, and a figure that no tool returned is flagged. When the Operator asks for an action (send a reserve bus, hold a bus, short-turn a bus) the assistant only proposes it: nothing is recorded until you click **Approve** or **Reject**. Approving is simulated: it writes one row to the audit table `operator_actions` and changes nothing else.
+
+1. Get a free key at https://aistudio.google.com/apikey and add it to `.env` (never commit it): `GOOGLE_API_KEY=...`
+2. `.venv\Scripts\python -m backend.agent.list_models` shows which models your key can use; put your choice in `.env` as `LLM_MODEL=...` (default `gemini-3.1-flash-lite`; `gemini-2.5-flash` is closed to new accounts).
+3. Start the API and the dashboard as above, open **AI assistant** (top right). It answers as the person chosen in the top toggle.
+
+Without a key everything else still works; the assistant says how to set it up. Free keys allow only a few requests a minute: if it says the quota is busy, wait a minute. Conversations are kept in memory and are lost when the API restarts.
+
+Tests: `pytest -q -m agent` (no key needed: a scripted model stands in for Gemini), `cd frontend && npm test`, and by hand with a key and the pipeline running: `pytest -q -m llm -s tests/agent/test_live_gemini.py`.
+
 ## Tests
 
 ```
+.venv\Scripts\python -m pytest -q -m api            # the API tests (need TimescaleDB; skipped if it is not running)
 .venv\Scripts\python -m pytest -q                 # everything; Kafka and database tests are SKIPPED if the service is not running
 .venv\Scripts\python -m pytest -q -m kafka        # only the broker tests (broker must be running)
 .venv\Scripts\python -m pytest -q -m db           # only the database tests (TimescaleDB must be running)
