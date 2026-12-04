@@ -111,11 +111,11 @@ export function AssistantDrawer({ open, role, onClose }: { open: boolean; role: 
 
       <div className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
         {unavailable && (
-          <p className="rounded-md bg-[#fef3c7] p-3 text-sm" role="alert">
+          <p className="rounded-md bg-warn-soft p-3 text-sm" role="alert">
             The assistant is not set up yet. Put a free Google AI Studio key in the <code>.env</code> file as <code>GOOGLE_API_KEY</code> and restart the API.
           </p>
         )}
-        {statusError && status === null && <p className="rounded-md bg-[#fef3c7] p-3 text-sm" role="alert">{statusError}</p>}
+        {statusError && status === null && <p className="rounded-md bg-warn-soft p-3 text-sm" role="alert">{statusError}</p>}
 
         {chat.items.length === 0 && !unavailable && (
           <div className="space-y-3">
@@ -143,7 +143,7 @@ export function AssistantDrawer({ open, role, onClose }: { open: boolean; role: 
           }
           if (item.kind === "error") {
             return (
-              <p key={item.id} className="rounded-md border border-line bg-[#fef3c7] p-3 text-sm" role="alert">
+              <p key={item.id} className="rounded-md border border-line bg-warn-soft p-3 text-sm" role="alert">
                 {item.text}
               </p>
             );
@@ -153,7 +153,7 @@ export function AssistantDrawer({ open, role, onClose }: { open: boolean; role: 
             <div key={item.id} className="mr-4">
               <p className="whitespace-pre-wrap rounded-md border border-line bg-bg px-3 py-2 text-sm">{response.reply}</p>
               {response.ungrounded_numbers.length > 0 && (
-                <p className="mt-1 rounded bg-[#fef3c7] p-2 text-xs" role="alert">
+                <p className="mt-1 rounded bg-warn-soft p-2 text-xs" role="alert">
                   Check these figures on the dashboard: {response.ungrounded_numbers.join(", ")}. They were not in the data the assistant looked up.
                 </p>
               )}

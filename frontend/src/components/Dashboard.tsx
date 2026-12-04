@@ -12,6 +12,7 @@ import { CommuterPanel } from "./CommuterPanel";
 import { AssistantDrawer } from "./AssistantDrawer";
 import { Header, type View } from "./Header";
 import { OperatorPanel } from "./OperatorPanel";
+import { SummaryTiles } from "./SummaryTiles";
 
 // Leaflet needs the browser, so the map is loaded on the client only.
 const TransitMap = dynamic(() => import("./TransitMap"), { ssr: false, loading: () => <div className="grid h-full place-items-center text-muted">Loading map…</div> });
@@ -40,13 +41,14 @@ export function Dashboard() {
       <Header view={view} onView={setView} live={live} onOpenAssistant={() => setAssistantOpen(true)} />
 
       {live.connection === "closed" && (
-        <p className="border-b border-line bg-[#fef3c7] px-4 py-2 text-sm" role="alert">
+        <p className="border-b border-line bg-warn-soft px-4 py-2 text-sm" role="alert">
           The connection to the server was lost. The screen shows the last data received and will update again when the server is back.
         </p>
       )}
 
       <main className="grid min-h-0 flex-1 grid-cols-[400px_1fr]">
         <aside className="space-y-4 overflow-y-auto border-r border-line p-4" aria-label={view === "commuter" ? "Trip planner" : "Operations panel"}>
+          <SummaryTiles buses={allBuses} />
           {selectedBusId && <BusCard vehicleId={selectedBusId} liveBus={live.buses[selectedBusId]} onClose={() => setSelectedBusId(null)} />}
 
           {routesError ? (

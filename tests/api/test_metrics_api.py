@@ -45,3 +45,8 @@ def test_database_down_still_answers_with_the_other_sections(client_factory, tmp
     client = client_factory(DownSource())
     body = client.get("/api/system/metrics").json()
     assert body["database"]["status"] == "down" and body["quarantine_count"] == 2
+
+
+def test_pipeline_topics_endpoint_answers_even_when_the_broker_is_down(client):
+    body = client.get("/api/pipeline/topics").json()  # the default test sources point at a dead broker
+    assert body["status"] == "unavailable" and body["topics"] == [] and body["spark_batch"] is None

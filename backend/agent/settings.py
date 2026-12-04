@@ -14,7 +14,7 @@ class AgentSettings(BaseModel):
 
     llm_provider: str = "google"
     # Stable Gemini Flash model. Check what your key can use with:  python -m backend.agent.list_models
-    llm_model: str = "gemini-3.1-flash-lite"
+    llm_model: str = "gemini-3.5-flash-lite"
     google_api_key: SecretStr | None = None
     temperature: float = Field(default=0.0, ge=0, le=1)  # 0: the same question gives the same tool calls
     max_message_chars: int = Field(default=500, ge=20, le=4000)

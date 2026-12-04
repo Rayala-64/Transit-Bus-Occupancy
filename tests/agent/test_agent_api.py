@@ -38,7 +38,7 @@ def busy_route(db, stops):
 # ---------------------------------------------------------------- setup problems
 def test_without_a_key_the_api_starts_and_the_assistant_explains_how_to_fix_it(agent_client):
     client = agent_client(llm=None)  # no model configured
-    assert client.get("/api/agent/status").json() == {"available": False, "provider": "google", "model": "gemini-3.1-flash-lite", "max_message_chars": 500}
+    assert client.get("/api/agent/status").json() == {"available": False, "provider": "google", "model": "gemini-3.5-flash-lite", "max_message_chars": 500}
     response = chat(client)
     assert response.status_code == 503 and "GOOGLE_API_KEY" in response.json()["detail"]
     assert client.get("/api/health").status_code == 200  # the rest of the API is unaffected

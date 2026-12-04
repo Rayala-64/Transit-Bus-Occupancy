@@ -1,4 +1,4 @@
-import type { ActionRow, AgentStatus, Alert, ApproveResponse, AssistantRole, ChatResponse, Route, RouteAnalytics, SystemMetrics, Trip, VehicleDetail } from "@/types/transit";
+import type { ActionRow, AgentStatus, Alert, ApproveResponse, AssistantRole, ChatResponse, PipelineTopics, Route, RouteAnalytics, SystemMetrics, Trip, VehicleDetail } from "@/types/transit";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
 
@@ -63,6 +63,7 @@ export const api = {
   alerts: (limit = 50) => get<Alert[]>("/api/alerts", { limit }),
   analytics: (routeId: string, windows = 12) => get<RouteAnalytics>(`/api/routes/${routeId}/analytics`, { windows }),
   metrics: () => get<SystemMetrics>("/api/system/metrics"),
+  pipelineTopics: () => get<PipelineTopics>("/api/pipeline/topics"),
 };
 
 export function liveSocketUrl(apiUrl: string = API_URL): string {

@@ -20,7 +20,7 @@ from backend.catalog import RouteCatalog
 from backend.db import Database, DatabaseUnavailable
 from backend.live import LivePoller
 from backend.metrics import PROJECT_ROOT, MetricsSources
-from backend.routers import agent, health, live_state, routes, system, ws
+from backend.routers import agent, health, live_state, pipeline, routes, system, ws
 from backend.settings import ApiSettings, load_api_settings
 from simulator.models.kafka_config import load_kafka_config
 
@@ -70,7 +70,7 @@ def create_app(settings: ApiSettings | None = None, database: Database | None = 
     async def missing_data(_: Request, error: LookupError):
         return JSONResponse(status_code=503, content={"detail": str(error)})
 
-    for module in (health, system, routes, live_state, ws, agent):
+    for module in (health, system, routes, live_state, ws, agent, pipeline):
         app.include_router(module.router)
     return app
 

@@ -1,16 +1,54 @@
-"""Creates the Kafka topics described in config/kafka_config.yaml.
 
-Safe to run again and again:
-  - a missing topic is created;
-  - an existing topic with the right partitions is left alone, and only its
-    retention-type settings are updated if they differ;
-  - an existing topic with the wrong PARTITION COUNT or REPLICATION FACTOR is an
-    error and nothing is changed. Changing the partition count would re-map every
-    key to a different partition and break per-vehicle ordering (Phase 2 PRD
-    section 3). Delete the data volume to start again: docker compose down -v
-
-Usage:  python -m infra.kafka.create_topics [--config PATH] [--wait-sec 60]
 """
+MODULE: infra/kafka/create_topics.py
+
+PURPOSE:
+Creates, validates and manages Kafka topics based on the
+configuration defined in config/kafka_config.yaml.
+
+CORE RESPONSIBILITIES:
+1. Connect to the Kafka broker using AdminClient.
+2. Wait until the Kafka broker becomes available.
+3. Retrieve metadata and configurations of existing topics.
+4. Compare existing topic configurations with the YAML settings.
+5. Identify topics that need creation or configuration updates.
+6. Prevent unsafe changes to partition count and replication factor.
+7. Apply permitted changes and display the final topic information.
+
+TOPIC MANAGEMENT:
+- Missing topics are created with the configured partition count,
+  replication factor and topic-level configurations.
+- Existing topics with matching structural settings are retained.
+- Managed retention settings are updated when they differ.
+- Partition count or replication factor mismatches cause an error
+  before any planned changes are applied.
+
+IMPORTANT KAFKA CONCEPTS:
+- AdminClient: Communicates with Kafka for administrative operations.
+- Topics: Logical channels used to organize incoming event streams.
+- Partitions: Divide topics into multiple ordered message logs.
+- Replication factor: Determines the number of copies of each partition.
+- Retention: Controls how long or how much data Kafka retains.
+- Topic metadata: Provides information about partitions, replicas and leaders.
+
+DEPENDENCIES:
+- confluent_kafka.admin: Kafka administrative operations.
+- simulator.models.kafka_config: Loads KafkaSettings and TopicSpec.
+- config/kafka_config.yaml: Source of expected topic configurations.
+
+IMPORTANT DESIGN DECISION:
+Partition count is not automatically modified because changing it
+can affect key-based partition assignment and per-key ordering.
+Replication factor mismatches are also treated as errors.
+
+EXECUTION:
+    python -m infra.kafka.create_topics
+    python -m infra.kafka.create_topics --config PATH --wait-sec 60
+
+This module manages Kafka topic infrastructure. It does not
+publish or consume application events.
+"""
+
 
 from __future__ import annotations
 
@@ -61,7 +99,24 @@ def _same_setting(name: str, wanted: str, actual: str | None) -> bool:
 
 
 def plan_topics(settings: KafkaSettings, existing: dict[str, ExistingTopic]) -> TopicPlan:
-    """Decide what to do. Pure function: no Kafka needed, so it is easy to test."""
+    """
+    Compares configured Kafka topics with existing broker metadata
+    and generates a plan of required changes.
+
+    Checks:
+        - Whether each configured topic exists.
+        - Whether its partition count matches.
+        - Whether its replication factor matches.
+        - Whether managed retention settings differ.
+
+    Returns:
+        TopicPlan containing topics to create, configuration
+        updates, unchanged topics and structural problems.
+
+    This is a pure planning function: it does not communicate
+    with Kafka or modify any broker configuration.
+    """
+
     plan = TopicPlan()
     for spec in settings.topics:
         found = existing.get(spec.name)
@@ -90,7 +145,17 @@ def plan_topics(settings: KafkaSettings, existing: dict[str, ExistingTopic]) -> 
 
 
 def wait_for_broker(admin: AdminClient, wait_sec: float) -> None:
-    """Retry until the broker answers. A freshly started container needs a few seconds."""
+    """
+Waits until the Kafka broker responds to an administrative request.
+
+Uses AdminClient.list_topics() to check broker availability.
+Retries after a short delay until the broker responds or the
+configured timeout is exceeded.
+
+Raises:
+    TopicSetupError: If the broker does not become available
+                     within the specified waiting period.
+"""
     deadline = time.monotonic() + wait_sec
     while True:
         try:
@@ -106,6 +171,18 @@ def wait_for_broker(admin: AdminClient, wait_sec: float) -> None:
 
 
 def fetch_existing(admin: AdminClient, names: list[str]) -> dict[str, ExistingTopic]:
+    """
+Retrieves metadata and managed configurations for existing topics.
+
+Uses Kafka AdminClient to:
+1. Retrieve broker topic metadata.
+2. Identify requested topics that exist.
+3. Describe their topic configurations.
+4. Extract partition count, replication factor and managed settings.
+
+Returns:
+    Dictionary mapping topic names to ExistingTopic information.
+"""
     metadata = admin.list_topics(timeout=10)
     present = [name for name in names if name in metadata.topics and not metadata.topics[name].error]
     if not present:  # a fresh broker: the real client refuses to describe an empty list
@@ -124,6 +201,24 @@ def fetch_existing(admin: AdminClient, names: list[str]) -> dict[str, ExistingTo
 
 
 def apply_plan(admin: AdminClient, plan: TopicPlan) -> None:
+    """
+Applies the changes specified by a previously generated TopicPlan.
+
+Operations:
+1. Creates missing topics with their configured partitions,
+   replication factor and topic configurations.
+2. Updates differing managed settings through incremental
+   topic configuration changes.
+
+Existing topics marked unchanged are left untouched.
+
+It handles two operations:
+1. Creates missing topics using admin.create_topics().
+2. Updates permitted topic configurations using admin.incremental_alter_configs().
+
+Raises:
+    Kafka-related exceptions if broker operations fail.
+"""
     if plan.create:
         new_topics = [
             NewTopic(s.name, num_partitions=s.partitions, replication_factor=s.replication_factor, config=s.to_topic_config())
@@ -149,6 +244,24 @@ def apply_plan(admin: AdminClient, plan: TopicPlan) -> None:
 
 
 def create_topics(settings: KafkaSettings, wait_sec: float = 60, admin: AdminClient | None = None) -> TopicPlan:
+    """
+Coordinates Kafka topic creation and configuration management.
+
+Execution sequence:
+1. Initialize Kafka AdminClient if one was not supplied.
+2. Wait for the Kafka broker to become available.
+3. Retrieve existing topic metadata and configurations.
+4. Generate a topic change plan using plan_topics().
+5. Reject unsafe structural mismatches before applying changes.
+6. Apply permitted topic creation and configuration updates.
+
+Returns:
+    TopicPlan summarizing the operations performed.
+
+Raises:
+    TopicSetupError if partition count or replication factor
+    differs from the expected configuration.
+"""
     admin = admin or AdminClient({"bootstrap.servers": settings.bootstrap_servers})
     wait_for_broker(admin, wait_sec)
     plan = plan_topics(settings, fetch_existing(admin, [t.name for t in settings.topics]))
@@ -159,7 +272,22 @@ def create_topics(settings: KafkaSettings, wait_sec: float = 60, admin: AdminCli
 
 
 def describe_topics(settings: KafkaSettings, admin: AdminClient | None = None) -> str:
-    """A table of what the broker really has: partitions, replicas and each partition's leader."""
+    """
+Retrieves and formats the actual Kafka topic metadata.
+
+Displays each configured topic's partition count,
+replication information and partition leader assignments.
+
+Returns:
+    Formatted string containing the topic metadata table.
+
+It generates a human-readable table showing:
+- Topic name.
+- Number of partitions.
+- Number of replicas.
+- Leader broker for each partition.
+"""
+    
     admin = admin or AdminClient({"bootstrap.servers": settings.bootstrap_servers})
     metadata = admin.list_topics(timeout=10)
     lines = [f"{'topic':<20}{'partitions':>11}{'replicas':>9}  leaders (partition:broker)"]

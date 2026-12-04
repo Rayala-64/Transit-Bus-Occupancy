@@ -75,13 +75,13 @@ export function BusCard({ vehicleId, liveBus, onClose }: { vehicleId: string; li
             <div className="h-48">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: -20 }}>
-                  <CartesianGrid stroke="#e2e5ea" vertical={false} />
+                  <CartesianGrid stroke="#28324d" vertical={false} />
                   <XAxis dataKey="stop" tick={{ fontSize: 11 }} interval="preserveStartEnd" tickFormatter={(name: string) => (name.length > 10 ? name.slice(0, 9) + "…" : name)} />
                   <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} unit="%" />
                   <Tooltip formatter={(value) => (typeof value === "number" ? `${Math.round(value)}%` : String(value))} />
                   <ReferenceLine y={85} stroke="#dc2626" strokeDasharray="4 4" label={{ value: "very crowded", fontSize: 10, fill: "#dc2626", position: "insideTopLeft" }} />
-                  <Line name="Actual load" dataKey="actual" stroke="#1d4ed8" strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive={false} />
-                  <Line name="Forecast" dataKey="forecast" stroke="#5b6675" strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3 }} connectNulls isAnimationActive={false} />
+                  <Line name="Actual load" dataKey="actual" stroke="#a78bfa" strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive={false} />
+                  <Line name="Forecast" dataKey="forecast" stroke="#22d3ee" strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3 }} connectNulls isAnimationActive={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>

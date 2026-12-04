@@ -27,11 +27,11 @@ export function RouteSummary({ routeId, routeName }: { routeId: string; routeNam
           <div className="h-40">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={rows} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
-                <CartesianGrid stroke="#e2e5ea" vertical={false} />
+                <CartesianGrid stroke="#28324d" vertical={false} />
                 <XAxis dataKey="time" tick={{ fontSize: 11 }} />
                 <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} unit="%" />
                 <Tooltip formatter={(value, name) => (name === "load" ? [`${value}%`, "Average load"] : [value, String(name)])} />
-                <Bar dataKey="load" fill="#1d4ed8" isAnimationActive={false} />
+                <Bar dataKey="load" fill="#8b5cf6" isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>

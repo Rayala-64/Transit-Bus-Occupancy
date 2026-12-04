@@ -1,0 +1,80 @@
+# Simulator configuration. Paths are relative to the project root.
+#
+# Speed, demand, dwell and delay values are SYNTHETIC ASSUMPTIONS, not measured
+# BMTC data. See docs/phase_1_prd_gtfs_simulation.md section 7.
+# Times are quoted on purpose: YAML reads an unquoted 10:00 as the number 600.
+
+simulation:
+  seed: 42
+  tick_seconds: 5
+  start_time: "08:00"
+  speed_multiplier: 10 # allowed: 1, 5, 10
+
+gtfs:
+  # Unofficial community feed built from the Namma BMTC app (ODbL licence).
+  # https://github.com/Vonter/bmtc-gtfs
+  raw_dir: data/gtfs_raw
+  processed_dir: data/gtfs_processed
+  max_stop_snap_m: 150 # a stop further than this from its route line is a data error
+
+routes:
+  - { key: R1, gtfs_route_id: "1097", short_name: V-335E }
+  - { key: R2, gtfs_route_id: "1066", short_name: 500-D }
+  - { key: R3, gtfs_route_id: "1695", short_name: V-500CA }
+
+fleet:
+  buses_per_route: 10
+  total_capacity: 60
+  seated_capacity: 40
+
+speed:
+  # The base speed of each leg is calculated from the GTFS timetable at start-up.
+  peak_slowdown: 0.88 # peak mean speed = base speed x this (synthetic)
+  sigma_kmph: 4
+  min_kmph: 5
+  max_kmph: 40
+
+dwell:
+  min_sec: 15
+  max_sec: 45
+  sec_per_passenger: 0.5
+
+schedule:
+  nominal_dwell_sec: 19 # typical dwell assumed when calibrating leg speeds (measured all-day mean: 18.9 s)
+  layover_sec: 120 # wait at the terminal between legs
+  delay_noise_sigma_sec: 10
+
+demand:
+  # lambda_base and off_peak_multiplier were set by: python -m tools.calibrate_demand --tune --write
+  lambda_base: 2.453
+  alighting_rate: 0.12
+  off_peak_multiplier: 0.15
+  time_periods:
+    # The peak periods end where the calibration's peak window ends (09:00 and 18:00).
+    # The shoulders keep is_peak true, so traffic is still slower from 08:00-10:00 and 17:00-19:30.
+    - { name: morning_peak, start: "08:00", end: "09:00", multiplier: 2.4, is_peak: true }
+    - { name: morning_shoulder, start: "09:00", end: "10:00", multiplier: 1.2, is_peak: true }
+    - { name: afternoon, start: "12:00", end: "16:00", multiplier: 1.2, is_peak: false }
+    - { name: evening_peak, start: "17:00", end: "18:00", multiplier: 2.5, is_peak: true }
+    - { name: evening_shoulder, start: "18:00", end: "19:30", multiplier: 1.2, is_peak: true }
+  stop_position:
+    origin: { boarding: 1.5, alighting: 0.3 }
+    hub: { boarding: 1.4, alighting: 1.0 }
+    destination: { boarding: 0.3, alighting: 1.8 }
+
+calibration:
+  peak_mean_occupancy_pct: 56.4
+  off_peak_mean_occupancy_pct: 19.5
+  critical_share_pct: 3.5
+  tolerance_points: 5
+
+defects:
+  enabled: false # turned on for demos
+  duplicate_rate: 0.05
+  late_rate: 0.03
+  late_min_sec: 30
+  late_max_sec: 90
+  very_late_rate: 0.005
+  # Spark's watermark is 120 s, so these start safely past it.
+  very_late_min_sec: 150
+  very_late_max_sec: 300

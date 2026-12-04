@@ -37,7 +37,7 @@ export function ApprovalCard({
       ) : (
         <>
           <p className="mt-2 text-xs text-muted">The assistant only proposes. Nothing is changed until you decide.</p>
-          {error && <p className="mt-2 rounded bg-[#fef3c7] p-2 text-sm" role="alert">{error}</p>}
+          {error && <p className="mt-2 rounded bg-warn-soft p-2 text-sm" role="alert">{error}</p>}
           <div className="mt-2 flex gap-2">
             <button disabled={deciding} onClick={() => onDecide("approve")} className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50">
               {deciding ? "Working…" : "Approve"}

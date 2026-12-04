@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import type { LiveState } from "@/store/liveFleet";
 import { StatusBar } from "./StatusBar";
 
@@ -5,7 +7,7 @@ export type View = "commuter" | "operator";
 
 const TABS: { id: View; label: string; hint: string }[] = [
   { id: "commuter", label: "Commuter", hint: "Plan a trip and see how full the buses are" },
-  { id: "operator", label: "Operator", hint: "Watch the whole fleet, alerts and the data pipeline" },
+  { id: "operator", label: "Operator", hint: "Watch the whole fleet, alerts and route loads" },
 ];
 
 export function Header({ view, onView, live, onOpenAssistant }: { view: View; onView: (view: View) => void; live: LiveState; onOpenAssistant: () => void }) {
@@ -30,6 +32,9 @@ export function Header({ view, onView, live, onOpenAssistant }: { view: View; on
       </div>
       <div className="flex items-center gap-4">
         <StatusBar live={live} />
+        <Link href="/pipeline" className="rounded-md px-3 py-1.5 text-sm text-muted hover:bg-bg" title="Kafka topics, partitions, offsets, throughput and lag">
+          Pipeline
+        </Link>
         <button onClick={onOpenAssistant} className="rounded-md border border-line px-3 py-1.5 text-sm hover:bg-bg">
           AI assistant
         </button>

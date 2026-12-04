@@ -3,16 +3,17 @@
 import "leaflet/dist/leaflet.css";
 
 import L, { type LatLngBoundsExpression } from "leaflet";
-import { useEffect } from "react";
-import { CircleMarker, MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from "react-leaflet";
+import { useEffect, useRef } from "react";
+import { CircleMarker, MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 
 import { busLabel, levelColor, pctText } from "@/lib/crowding";
+import { nextGlide, type Glide } from "@/lib/glide";
 import { isComplete, legOf, type TripSelection } from "@/lib/selection";
 import type { Bus, Route } from "@/types/transit";
 
 const BENGALURU: [number, number] = [12.9716, 77.5946];
-const ACCENT = "#1d4ed8";
-const GREY = "#9aa4b2";
+const ACCENT = "#a78bfa";
+const GREY = "#64748b";
 
 // A bus symbol (the Material "directions bus" outline) on a badge whose colour shows how full the bus is.
 // Icons are cached: there are only a few colour/state combinations.
@@ -56,6 +57,44 @@ function FitTo({ fitKey, points }: { fitKey: string; points: [number, number][] 
   return null;
 }
 
+/** A bus icon that slides for about as long as updates are apart, so it keeps moving between them. */
+function BusMarker({ bus, selected, onSelect }: { bus: Bus; selected: boolean; onSelect: (vehicleId: string) => void }) {
+  const marker = useRef<L.Marker>(null);
+  const glide = useRef<Glide>(undefined);
+  const high = bus.crowding_level === "HIGH";
+
+  useEffect(() => {
+    glide.current = nextGlide(glide.current, bus.telemetry_time, performance.now());
+    const element = marker.current?.getElement();
+    if (element) element.style.transitionDuration = `${glide.current.seconds}s`;
+  });
+
+  return (
+    <Marker
+      ref={marker}
+      position={[bus.latitude, bus.longitude]}
+      icon={busIcon(levelColor(bus.crowding_level), selected, high)}
+      zIndexOffset={selected ? 1000 : high ? 500 : 0}
+      eventHandlers={{ click: () => onSelect(bus.vehicle_id) }}
+    >
+      <Tooltip direction="top">
+        {busLabel(bus.vehicle_id)} · {pctText(bus.occupancy_pct)} full
+      </Tooltip>
+    </Marker>
+  );
+}
+
+/** Zooming moves every icon on screen. Without this they would slide there slowly and drift off their roads. */
+function NoGlideWhileZooming() {
+  const map = useMapEvents({
+    zoomstart: () => map.getContainer().classList.add("map-zooming"),
+    zoomend: () => {
+      requestAnimationFrame(() => requestAnimationFrame(() => map.getContainer().classList.remove("map-zooming")));
+    },
+  });
+  return null;
+}
+
 export default function TransitMap({ routes, buses, selection, highlightRouteId, selectedBusId, onSelectBus }: Props) {
   const activeLeg = legOf(routes, selection);
   const complete = isComplete(selection);
@@ -80,6 +119,7 @@ export default function TransitMap({ routes, buses, selection, highlightRouteId,
     <MapContainer center={BENGALURU} zoom={11} className="h-full w-full" scrollWheelZoom>
       <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
       <FitTo fitKey={fitKey} points={fitPoints} />
+      <NoGlideWhileZooming />
 
       {routes.flatMap((route) =>
         route.directions.map((direction) => {
@@ -111,23 +151,9 @@ export default function TransitMap({ routes, buses, selection, highlightRouteId,
         );
       })}
 
-      {buses.map((bus) => {
-        const high = bus.crowding_level === "HIGH";
-        const selected = bus.vehicle_id === selectedBusId;
-        return (
-          <Marker
-            key={bus.vehicle_id}
-            position={[bus.latitude, bus.longitude]}
-            icon={busIcon(levelColor(bus.crowding_level), selected, high)}
-            zIndexOffset={selected ? 1000 : high ? 500 : 0}
-            eventHandlers={{ click: () => onSelectBus(bus.vehicle_id) }}
-          >
-            <Tooltip direction="top">
-              {busLabel(bus.vehicle_id)} · {pctText(bus.occupancy_pct)} full
-            </Tooltip>
-          </Marker>
-        );
-      })}
+      {buses.map((bus) => (
+        <BusMarker key={bus.vehicle_id} bus={bus} selected={bus.vehicle_id === selectedBusId} onSelect={onSelectBus} />
+      ))}
     </MapContainer>
   );
 }

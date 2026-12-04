@@ -148,6 +148,32 @@ export interface SystemMetrics {
   quarantine_count: number;
 }
 
+// ---- Pipeline monitor (backend/pipeline.py)
+export interface TopicPartition {
+  partition: number;
+  start_offset: number;
+  end_offset: number;
+  messages: number;
+  spark_offset: number | null;
+  lag: number | null;
+}
+
+export interface TopicInfo {
+  name: string;
+  tracked_by_spark: boolean;
+  partitions: TopicPartition[];
+  total_messages: number;
+  total_end_offset: number;
+  total_lag: number | null;
+}
+
+export interface PipelineTopics {
+  status: "ok" | "unavailable";
+  spark_batch: number | null;
+  topics: TopicInfo[];
+  server_time: string;
+}
+
 // ---- WebSocket frames (backend/live.py)
 export interface LiveStatus {
   db: "up" | "down";

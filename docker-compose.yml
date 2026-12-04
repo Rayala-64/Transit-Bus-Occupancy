@@ -10,6 +10,9 @@ services:
   kafka:
     image: apache/kafka:4.1.1 # pinned on purpose: "latest" can change under you
     container_name: bmtc-kafka
+    hostname: kafka
+    extra_hosts:
+      - "kafka:127.0.0.1" # Kafka looks up its own name at start-up; Docker DNS sometimes fails that lookup (UnknownHostException)
     ports:
       - "9092:9092" # the only port the host needs
     environment:

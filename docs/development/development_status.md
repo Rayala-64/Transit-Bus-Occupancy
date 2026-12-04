@@ -117,3 +117,36 @@ Earlier:
 2. Before the end-to-end demo (M7): the clean-slate reset plus a live simulator + Spark run, so occupancy, forecasts and alerts exist for the real buses (deletes data: needs the owner's OK).
 3. Commit the backend (only when the owner says so).
 - 2026-11-10 (end of Phase 3): non-Spark 523 passed; Spark suite 9 passed, 1 skipped (host-Windows TC-K05, by design) in about 7 min. TC-S04 passes at both crash points. Spark start-up fixed by mounting the Ivy cache at `/root/.ivy2.5.2` (62 s -> 5 s).
+
+## Dashboard restyle for the presentation (2026-11-30)
+
+- Dark navy theme with violet-to-cyan accents, soft cards, darkened map tiles, matching chart colours. Crowding colours (green / amber / red) unchanged.
+- New `frontend/src/components/SummaryTiles.tsx`: buses live, seats available, very crowded (counted from the live feed). Test: `summary.test.tsx`.
+- No backend, API or data-flow changes.
+- Verified: frontend tests 69/69, type check and production build pass; layout screenshots taken without the API running. Not yet checked with live data.
+
+## Fix: bus icons moved, stopped, moved (2026-11-30)
+
+- Cause: new positions reach the dashboard about every 3 s (median measured on the live demo; Spark micro-batches take 2.5-6 s against a 2 s trigger), but the icon slide was fixed at 0.9 s. Spark lag stayed bounded (about 160-360 messages), so it was not falling further behind.
+- Fix (frontend only): the slide now lasts about as long as the gap between updates (`frontend/src/lib/glide.ts`); sliding is off while the map zooms.
+- Trade-off: the icon shows a position up to one update old, and moves in a straight line between positions.
+- Not changed: Spark batch speed.
+
+## 2026-12-01: Pre-demo verification
+
+**Tests run:** unit + integration 524 passed; db, api, agent, kafka 178 passed, 1 skipped (host-Windows Spark check); frontend 74 passed, type check clean; Spark 8 of 8 passed (see below). Live Gemini test file not run.
+
+**Spark crash tests (TC-S04):** both failed on the first run because the real `passenger_flow` table held demo data with newer event times than the test data. The restart seeding takes the newest `state_seed_hours` of ALL stored events, so the test buses' history was not rebuilt. Both passed after the tables were cleared. This is a test-isolation limitation: run `tests/spark` on a clean database.
+
+**Live run (same steps as start_demo.bat, run by hand):** 30 buses on the WebSocket about every 3 s; API, dashboard and pipeline page answered; one broken JSON message was quarantined; no errors in Spark, API or simulator logs; no browser errors on either page; three assistant scenarios worked with real Gemini (proposal rejected).
+
+**Not verified:** start_demo.bat itself, a full 12-hour run, clicking through the UI (trip planner, assistant panel, approve button), map zoom.
+
+**Open gaps:** far-future timestamps and GPS outside Bengaluru are accepted; numeric text is converted.
+
+## 2026-12-04: One place for pipeline health
+
+- Decision (owner approved): the **Pipeline** page (`/pipeline`, header link) is the only place for pipeline health. The "Data pipeline" card was removed from the Operator panel because it repeated the per-partition Spark lag and confused the audience. The Operator view now covers only operations: alerts, fleet, route summary, action log.
+- The two things only the card showed (rows stored per table, rejected events) moved to the Pipeline page as `frontend/src/components/StoredDataCard.tsx` (same `/api/system/metrics` endpoint, every 5 s). `PipelineCard.tsx` deleted. No backend changes.
+- Verified: `npx tsc --noEmit` clean; `npx vitest run` 76 passed (2 new tests: stored rows + rejected count, database down); `next build` OK.
+- Not verified: how both screens look in a browser (API, Docker and the web server were not running, and no browser tool was available).

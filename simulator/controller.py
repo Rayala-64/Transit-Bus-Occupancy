@@ -1,19 +1,64 @@
-"""Runs the simulation clock: start, pause, resume, reset, stop and speed control.
+"""
+MODULE: simulator/controller.py
 
-Each tick:  every bus moves -> events are built -> defects are added -> the sink gets them.
+PURPOSE:
+Central orchestration module responsible for controlling the
+entire bus simulation lifecycle.
 
-The sink is a plain function, so the simulator does not depend on Kafka. Today it
-prints to the console; Phase 2 passes in the Kafka publisher instead.
+CORE RESPONSIBILITIES:
+1. Initialize the simulation using configuration parameters.
+2. Prepare the bus fleet and perform the initial warm-up.
+3. Advance the simulation clock through periodic ticks.
+4. Coordinate bus movement and event generation.
+5. Inject simulated duplicate and late events when enabled.
+6. Send generated events to a configurable event sink.
+7. Support pause, resume, reset, stop and simulation speed control.
 
-Commands can arrive from another thread while the simulation runs. They go on a
-queue and take effect only between ticks, so a tick is never interrupted halfway.
-Only the waiting between ticks depends on speed, so 1x and 10x give the same events.
+EVENT EXECUTION FLOW:
+Simulation Tick -> Every bus performs its movement step 
+-> EventGenerator converts simulation results into events
+-> DefectInjector processes events and introduces configured defects 
+-> Event Sink receives the resulting events
 
-Usage:
-    python -m simulator.controller --dry-run --hours 1 --no-wait      print events
-    python -m simulator.controller --publish --hours 1 --no-wait      send events to Kafka
-    python -m simulator.controller --publish --defects --hours 1      ...with duplicate / late events
-    python -m simulator.controller --dry-run --interactive            type pause / resume / speed 5 / stop
+EVENT SINK:
+The controller uses a Callable-based sink interface rather than
+directly depending on Kafka.
+
+Available execution modes:
+- Dry-run: Events are printed to the console.
+- Publish: Events are sent to Kafka using KafkaPublisher.publish.
+
+This separation allows the simulation logic to operate independently
+of the messaging infrastructure.
+
+THREADING:
+Interactive commands are received through a thread-safe queue.
+Commands are applied between simulation ticks, preventing a command
+from interrupting an ongoing tick.
+
+SIMULATION SPEED:
+The speed multiplier controls only the real-time waiting interval
+between ticks. The simulated time increment remains unchanged.
+
+DEPENDENCIES:
+- simulator.event_generator
+- simulator.models.config
+- simulator.models.kafka_config (Kafka publishing mode)
+- simulator.passenger_sim
+- simulator.route_manager
+- simulator.vehicle_sim
+- simulator.kafka_publisher (Kafka publishing mode)
+
+ENTRY POINT:
+Can be executed as a Python module:
+
+    python -m simulator.controller --dry-run
+    python -m simulator.controller --publish
+
+This module coordinates simulation execution but delegates
+passenger simulation, vehicle movement, event generation and
+Kafka publishing to their respective modules.
+
 """
 
 from __future__ import annotations
@@ -37,7 +82,13 @@ from simulator.vehicle_sim import Bus, start_fleet, warmup_seconds
 
 logger = logging.getLogger(__name__)
 
+# Event sink abstraction:
+# Any function accepting an Event and returning None can be used.
+# This decouples simulation logic from the output destination.
+# This is an important software engineering concept called dependency decoupling 
+# through dependency injection.
 Sink = Callable[[Event], None]
+
 ALLOWED_SPEEDS = (1, 5, 10)
 DEFAULT_CONFIG = Path(__file__).resolve().parent.parent / "config" / "sim_config.yaml"
 DEFAULT_KAFKA_CONFIG = DEFAULT_CONFIG.with_name("kafka_config.yaml")
@@ -51,6 +102,23 @@ class ControllerState(StrEnum):
 
 
 class SimulationController:
+    """
+    Initializes the simulation controller and its dependencies.
+
+    Parameters:
+        config: Simulation configuration containing fleet,
+                route, demand and timing settings.
+        sink: Function that receives generated events.
+        sim_date: Optional date for the simulation.
+        pace: Whether to wait between simulation ticks.
+        clock: Clock function injected into event generation.
+        sleep: Waiting function used to control simulation pacing.
+
+    Initializes:
+        RouteManager, PassengerSimulator, command queue,
+        simulation clock and initial controller state.
+    """
+        
     def __init__(
         self,
         config: SimConfig,
@@ -124,7 +192,14 @@ class SimulationController:
             self.state = ControllerState.STOPPED
 
     def _prepare(self) -> None:
-        """Build a fresh fleet and run the silent warm-up. Everything restarts from the seed."""
+        """Prepares a fresh simulation run.
+        Resets simulation time and tick count, initializes the
+        event generator and defect injector using the configured
+        seed, and initializes the fleet through start_fleet().
+
+        Called when the simulation starts and when a reset
+        command is processed.
+        """
         config = self._config
         seed = config.simulation.seed
         self.sim_time = self._start_time()
@@ -135,7 +210,20 @@ class SimulationController:
         self._fleet = start_fleet(config, self._routes, self._passengers, self.sim_time)
         logger.info("warm-up done: %d s simulated, %d buses ready", self.warmup_sec, len(self._fleet))
 
+    # --- Simulation tick ---
+
     def _tick(self) -> None:
+        """Executes one complete simulation tick.
+
+        Processing sequence:
+        1. Advance every bus by one simulation step.
+        2. Generate events from bus movement results.
+        3. Pass generated events through the defect injector.
+        4. Send resulting events to the configured sink.
+        5. Advance simulated time and increment the tick counter.
+
+        This is the core repeated execution unit of the simulator."""
+
         events: list[Event] = []
         for bus in self._fleet:
             result = bus.step(self.sim_time)
@@ -147,7 +235,16 @@ class SimulationController:
         self.ticks += 1
 
     def _handle_commands(self) -> bool:
-        """Apply waiting commands. While paused, block here. False means stop."""
+        """Processes pending commands from the interactive command queue.
+
+        Applies pause, resume, stop, reset and speed changes.
+        While paused, waits for a command before allowing execution
+        to continue.
+
+        Returns:
+            False when a stop command is received.
+            True when simulation processing can continue.
+        """
         while True:
             try:
                 command, value = self._commands.get(block=self.state is ControllerState.PAUSED)
@@ -171,7 +268,6 @@ class SimulationController:
 
 
 # --- Command line ---
-
 
 def console_sink(event: Event) -> None:
     print(event.model_dump_json(), flush=True)

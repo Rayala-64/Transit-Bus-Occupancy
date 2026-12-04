@@ -146,6 +146,10 @@ Open http://localhost:8000/docs to try every endpoint. The live feed is `ws://lo
 Optional settings (in `.env`): `API_CORS_ORIGINS` (default the dashboard on port 3000), `LIVE_POLL_SECONDS` (default 1), `API_POOL_SIZE` (default 4).
 Times in the database are the simulator's clock, so "latest" always means the newest event, not the computer's time.
 
+## One-click demo (Windows)
+
+Start Docker Desktop, then double-click `start_demo.bat`. It asks once, **deletes the previous demo data**, starts Kafka, the database, the API, the dashboard, Spark and the simulator (each in its own window) and opens Chrome at http://localhost:3000. Run `stop_demo.bat` to stop everything. The manual steps below do the same thing one program at a time.
+
 ## Run the dashboard (Phase 4)
 
 Three programs, each in its own terminal. The first two are enough to see the routes and the buses of the saved demo run; to see buses move, also start the simulator and the Spark job (sections above).
@@ -160,12 +164,16 @@ npm run dev            # the dashboard: http://localhost:3000
 
 Use the toggle at the top: **Commuter** (plan a trip: choose the route, then the stop where you get on and the stop where you get off) or **Operator** (alerts, the whole fleet, route summary, data pipeline). The screen says "No new data" when the simulator is not running. Tests: `cd frontend && npm test`.
 
+## Pipeline monitor (Kafka topics, partitions, offsets, throughput, lag)
+
+With the API and dashboard running, click **Pipeline** in the top bar (or open http://localhost:3000/pipeline). It lists every Kafka topic with its partitions, first and newest offsets, how far Spark has read and how far behind it is, and charts messages per second and lag over the last few minutes. It only reads: the API asks Kafka for offsets (`GET /api/pipeline/topics`) and the page works out throughput by comparing two readings. The delay shown is an estimate (lag divided by messages per second), not a measured end-to-end latency.
+
 ## Run the AI assistant (Phase 5)
 
 The assistant is a LangGraph agent (a coordinator and two specialists, Commuter and Operator) powered by Google Gemini. It looks up live numbers with tools and never calculates them itself; every answer has a "How I got this answer" list, and a figure that no tool returned is flagged. When the Operator asks for an action (send a reserve bus, hold a bus, short-turn a bus) the assistant only proposes it: nothing is recorded until you click **Approve** or **Reject**. Approving is simulated: it writes one row to the audit table `operator_actions` and changes nothing else.
 
 1. Get a free key at https://aistudio.google.com/apikey and add it to `.env` (never commit it): `GOOGLE_API_KEY=...`
-2. `.venv\Scripts\python -m backend.agent.list_models` shows which models your key can use; put your choice in `.env` as `LLM_MODEL=...` (default `gemini-3.1-flash-lite`; `gemini-2.5-flash` is closed to new accounts).
+2. `.venv\Scripts\python -m backend.agent.list_models` shows which models your key can use; put your choice in `.env` as `LLM_MODEL=...` (default `gemini-3.5-flash-lite`; `gemini-2.5-flash` is closed to new accounts).
 3. Start the API and the dashboard as above, open **AI assistant** (top right). It answers as the person chosen in the top toggle.
 
 Without a key everything else still works; the assistant says how to set it up. Free keys allow only a few requests a minute: if it says the quota is busy, wait a minute. Conversations are kept in memory and are lost when the API restarts.
