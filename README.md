@@ -172,6 +172,33 @@ With the API and dashboard running, click **Pipeline** in the top bar (or open h
 
 The assistant is a LangGraph agent (a coordinator and two specialists, Commuter and Operator) powered by Google Gemini. It looks up live numbers with tools and never calculates them itself; every answer has a "How I got this answer" list, and a figure that no tool returned is flagged. When the Operator asks for an action (send a reserve bus, hold a bus, short-turn a bus) the assistant only proposes it: nothing is recorded until you click **Approve** or **Reject**. Approving is simulated: it writes one row to the audit table `operator_actions` and changes nothing else.
 
+```mermaid
+flowchart TD
+    START(["START"]) --> coordinator["coordinator<br/>(Deterministic Role Router)"]
+
+    coordinator -->|"route_by_role: commuter"| commuter_agent["commuter_agent<br/>(Gemini + 4 read-only tools)"]
+    coordinator -->|"route_by_role: operator"| operator_agent["operator_agent<br/>(Gemini + 6 tools)"]
+
+    subgraph Commuter_Loop ["Commuter ReAct Loop"]
+        commuter_agent -->|"after_worker: has tool_calls"| commuter_tools["commuter_tools<br/>(ToolNode)"]
+        commuter_tools -->|"after_tools"| commuter_agent
+    end
+
+    subgraph Operator_Loop ["Operator ReAct Loop"]
+        operator_agent -->|"after_worker: has tool_calls"| operator_tools["operator_tools<br/>(ToolNode)"]
+        operator_tools -->|"after_tools: other tools / ok=false"| operator_agent
+    end
+
+    commuter_agent -->|"after_worker: no tool_calls"| finish["finish<br/>(tool_traces + grounding check)"]
+    operator_agent -->|"after_worker: no tool_calls"| finish
+
+    operator_tools -->|"after_tools: propose_fleet_intervention ok=true"| await_approval["await_approval<br/>(LangGraph interrupt - PAUSE)"]
+    await_approval -->|"Command(resume=approve/reject)"| execute_fleet_action["execute_fleet_action<br/>(Write to operator_actions)"]
+    execute_fleet_action --> finish
+
+    finish --> END(["END"])
+```
+
 1. Get a free key at https://aistudio.google.com/apikey and add it to `.env` (never commit it): `GOOGLE_API_KEY=...`
 2. `.venv\Scripts\python -m backend.agent.list_models` shows which models your key can use; put your choice in `.env` as `LLM_MODEL=...` (default `gemini-3.5-flash-lite`; `gemini-2.5-flash` is closed to new accounts).
 3. Start the API and the dashboard as above, open **AI assistant** (top right). It answers as the person chosen in the top toggle.
