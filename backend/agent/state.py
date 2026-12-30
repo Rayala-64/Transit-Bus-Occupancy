@@ -9,6 +9,7 @@ from langgraph.graph.message import add_messages
 
 
 class BusPulseAgentState(TypedDict, total=False):
+    run_id: str
     messages: Annotated[list[AnyMessage], add_messages]  # the whole conversation (this is the memory)
     role: Literal["commuter", "operator", "auto"]  # chosen by the dashboard toggle
     delegated_to: Literal["commuter_agent", "operator_agent"]

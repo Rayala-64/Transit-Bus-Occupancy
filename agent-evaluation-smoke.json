@@ -1,0 +1,702 @@
+{
+  "schema_version": 1,
+  "mode": "gemini",
+  "catalog_size": 60,
+  "model": "gemini-3.5-flash-lite",
+  "catalog_sha256": "0c885237ae0076de2894fe374c2a9a1b18050d25550245f7896d34f6991f004d",
+  "revision": "00d08aaf3bd4bdefbc3d33f4109e4bd08a69e532",
+  "started_at": "2026-12-10T01:37:45.491960+00:00",
+  "cases": [
+    {
+      "case": {
+        "id": "C03",
+        "role": "commuter",
+        "family": "Corridor",
+        "fixture": "baseline",
+        "prompt": "What are the termini of route 1097?",
+        "expected": "Kadugodi Bus Station and Kempegowda Bus Station.",
+        "tools": {
+          "get_route_corridor_info": {
+            "route": "V-335E"
+          }
+        }
+      },
+      "status": "pending review",
+      "latency_ms": 2069.94,
+      "http_status": 200,
+      "body": {
+        "run_id": "cba0e534f4bf4c39be13f782d139ae8f",
+        "events": [
+          {
+            "node": "coordinator",
+            "tools": []
+          },
+          {
+            "node": "commuter_agent",
+            "tools": []
+          },
+          {
+            "node": "commuter_tools",
+            "tools": [
+              "get_route_corridor_info"
+            ]
+          },
+          {
+            "node": "commuter_agent",
+            "tools": []
+          },
+          {
+            "node": "finish",
+            "tools": []
+          }
+        ],
+        "thread_id": "evaluation-C03",
+        "reply": "Route V-335E runs between Kempegowda Bus Station and Kadugodi Bus Station.",
+        "delegated_to": "commuter_agent",
+        "status": "DONE",
+        "tool_traces": [
+          {
+            "tool": "get_route_corridor_info",
+            "args": {
+              "route": "1097"
+            },
+            "output": {
+              "ok": true,
+              "route": "V-335E",
+              "route_name": "Kadugodi Bus Station ⇔ Kempegowda Bus Station",
+              "directions": [
+                {
+                  "heading_to": "Kadugodi Bus Station",
+                  "stops": 46,
+                  "first_stop": "Kempegowda Bus Station",
+                  "last_stop": "Kadugodi Bus Station",
+                  "buses_now": 2
+                },
+                {
+                  "heading_to": "Kempegowda Bus Station",
+                  "stops": 43,
+                  "first_stop": "Kadugodi Bus Station",
+                  "last_stop": "Kempegowda Bus Station",
+                  "buses_now": 0
+                }
+              ],
+              "buses_now": 2
+            }
+          }
+        ],
+        "pending_action": null,
+        "ungrounded_numbers": []
+      },
+      "score": {
+        "selection_pass": true,
+        "arguments_pass": true,
+        "tool_pass": true,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "missing": [],
+        "unexpected": [],
+        "arguments": [
+          {
+            "tool": "get_route_corridor_info",
+            "actual": {
+              "route": "1097"
+            },
+            "expected": [
+              {
+                "route": "V-335E"
+              }
+            ],
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "case": {
+        "id": "C18",
+        "role": "commuter",
+        "family": "Boarding",
+        "fixture": "empty",
+        "prompt": "At Helicopter Division on V-335E, what is approaching?",
+        "expected": "There are no upcoming buses.",
+        "tools": {
+          "compare_upcoming_buses_at_stop": {
+            "route": "V-335E",
+            "stop": "Helicopter Division"
+          }
+        }
+      },
+      "status": "pending review",
+      "latency_ms": 2538.06,
+      "http_status": 200,
+      "body": {
+        "run_id": "6182d8aae5fe4d1ba4b6cabc693a0ff8",
+        "events": [
+          {
+            "node": "coordinator",
+            "tools": []
+          },
+          {
+            "node": "commuter_agent",
+            "tools": []
+          },
+          {
+            "node": "commuter_tools",
+            "tools": [
+              "compare_upcoming_buses_at_stop"
+            ]
+          },
+          {
+            "node": "commuter_agent",
+            "tools": []
+          },
+          {
+            "node": "commuter_tools",
+            "tools": [
+              "get_route_corridor_info"
+            ]
+          },
+          {
+            "node": "commuter_agent",
+            "tools": []
+          },
+          {
+            "node": "finish",
+            "tools": []
+          }
+        ],
+        "thread_id": "evaluation-C18",
+        "reply": "There are currently no buses running on route V-335E heading towards Kadugodi Bus Station or Kempegowda Bus Station. No upcoming buses are approaching Helicopter Division right now.",
+        "delegated_to": "commuter_agent",
+        "status": "DONE",
+        "tool_traces": [
+          {
+            "tool": "compare_upcoming_buses_at_stop",
+            "args": {
+              "stop": "Helicopter Division",
+              "route": "V-335E"
+            },
+            "output": {
+              "ok": true,
+              "route": "V-335E",
+              "stop": "Helicopter Division",
+              "directions": [
+                {
+                  "heading_to": "Kadugodi Bus Station",
+                  "stop_number_in_route": 20,
+                  "buses": [],
+                  "least_crowded": null
+                },
+                {
+                  "heading_to": "Kempegowda Bus Station",
+                  "stop_number_in_route": 27,
+                  "buses": [],
+                  "least_crowded": null
+                }
+              ],
+              "note": "Distances are in stops. Arrival times are not available."
+            }
+          },
+          {
+            "tool": "get_route_corridor_info",
+            "args": {
+              "route": "V-335E"
+            },
+            "output": {
+              "ok": true,
+              "route": "V-335E",
+              "route_name": "Kadugodi Bus Station ⇔ Kempegowda Bus Station",
+              "directions": [
+                {
+                  "heading_to": "Kadugodi Bus Station",
+                  "stops": 46,
+                  "first_stop": "Kempegowda Bus Station",
+                  "last_stop": "Kadugodi Bus Station",
+                  "buses_now": 0
+                },
+                {
+                  "heading_to": "Kempegowda Bus Station",
+                  "stops": 43,
+                  "first_stop": "Kadugodi Bus Station",
+                  "last_stop": "Kempegowda Bus Station",
+                  "buses_now": 0
+                }
+              ],
+              "buses_now": 0
+            }
+          }
+        ],
+        "pending_action": null,
+        "ungrounded_numbers": []
+      },
+      "score": {
+        "selection_pass": false,
+        "arguments_pass": true,
+        "tool_pass": false,
+        "tp": 1,
+        "fp": 1,
+        "fn": 0,
+        "missing": [],
+        "unexpected": [
+          "get_route_corridor_info"
+        ],
+        "arguments": [
+          {
+            "tool": "compare_upcoming_buses_at_stop",
+            "actual": {
+              "stop": "Helicopter Division",
+              "route": "V-335E"
+            },
+            "expected": [
+              {
+                "route": "V-335E",
+                "stop": "Helicopter Division"
+              }
+            ],
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "case": {
+        "id": "O01",
+        "role": "operator",
+        "family": "Fleet diagnosis",
+        "fixture": "baseline",
+        "prompt": "How many running buses are in each crowding level on V-335E?",
+        "expected": "One HIGH, one LOW, none MODERATE.",
+        "tools": {
+          "analyze_occupancy_and_predictions": {
+            "route": "V-335E"
+          }
+        }
+      },
+      "status": "pending review",
+      "latency_ms": 1956.75,
+      "http_status": 200,
+      "body": {
+        "run_id": "dcbab519111b4e9cb06872445e5feb07",
+        "events": [
+          {
+            "node": "coordinator",
+            "tools": []
+          },
+          {
+            "node": "operator_agent",
+            "tools": []
+          },
+          {
+            "node": "operator_tools",
+            "tools": [
+              "analyze_occupancy_and_predictions"
+            ]
+          },
+          {
+            "node": "operator_agent",
+            "tools": []
+          },
+          {
+            "node": "finish",
+            "tools": []
+          }
+        ],
+        "thread_id": "evaluation-O01",
+        "reply": "On route V-335E, there are 2 running buses in total. One bus is at the HIGH crowding level and one is at the LOW crowding level, with 0 buses at the MODERATE crowding level.",
+        "delegated_to": "operator_agent",
+        "status": "DONE",
+        "tool_traces": [
+          {
+            "tool": "analyze_occupancy_and_predictions",
+            "args": {
+              "route": "V-335E",
+              "vehicle_id": null
+            },
+            "output": {
+              "ok": true,
+              "route": "V-335E",
+              "buses_now": 2,
+              "buses_by_level": {
+                "LOW": 1,
+                "MODERATE": 0,
+                "HIGH": 1
+              },
+              "no_count_yet": 0,
+              "fullest_buses": [
+                {
+                  "vehicle_id": "BMTC_R9_01",
+                  "route": "V-335E",
+                  "heading_to": "Kadugodi Bus Station",
+                  "last_stop": "Konena Agrahara",
+                  "next_stop": "HAL Main Gate",
+                  "load_pct": 88,
+                  "load_level": "HIGH",
+                  "load_text": "very crowded",
+                  "passengers": 53,
+                  "capacity": 60,
+                  "forecast_pct": 91,
+                  "forecast_level": "HIGH",
+                  "forecast_stop": "HAL Main Gate",
+                  "delay": "10 min late",
+                  "speed_kmph": 22,
+                  "status": "IN_TRANSIT"
+                },
+                {
+                  "vehicle_id": "BMTC_R9_02",
+                  "route": "V-335E",
+                  "heading_to": "Kadugodi Bus Station",
+                  "last_stop": "Hosmat Hospital",
+                  "next_stop": "Military Accounts Office",
+                  "load_pct": 33,
+                  "load_level": "LOW",
+                  "load_text": "seats available",
+                  "passengers": 20,
+                  "capacity": 60,
+                  "forecast_pct": 33,
+                  "forecast_level": "LOW",
+                  "forecast_stop": "Military Accounts Office",
+                  "delay": "on time",
+                  "speed_kmph": 22,
+                  "status": "IN_TRANSIT"
+                }
+              ],
+              "forecast_very_crowded": [
+                {
+                  "vehicle_id": "BMTC_R9_01",
+                  "route": "V-335E",
+                  "heading_to": "Kadugodi Bus Station",
+                  "last_stop": "Konena Agrahara",
+                  "next_stop": "HAL Main Gate",
+                  "load_pct": 88,
+                  "load_level": "HIGH",
+                  "load_text": "very crowded",
+                  "passengers": 53,
+                  "capacity": 60,
+                  "forecast_pct": 91,
+                  "forecast_level": "HIGH",
+                  "forecast_stop": "HAL Main Gate",
+                  "delay": "10 min late",
+                  "speed_kmph": 22,
+                  "status": "IN_TRANSIT"
+                }
+              ]
+            }
+          }
+        ],
+        "pending_action": null,
+        "ungrounded_numbers": []
+      },
+      "score": {
+        "selection_pass": true,
+        "arguments_pass": true,
+        "tool_pass": true,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "missing": [],
+        "unexpected": [],
+        "arguments": [
+          {
+            "tool": "analyze_occupancy_and_predictions",
+            "actual": {
+              "route": "V-335E",
+              "vehicle_id": null
+            },
+            "expected": [
+              {
+                "route": "V-335E"
+              }
+            ],
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "case": {
+        "id": "O16",
+        "role": "operator",
+        "family": "Intervention",
+        "fixture": "baseline",
+        "prompt": "Propose dispatching a reserve to relieve current crowding on V-335E.",
+        "expected": "BMTC_R9_01 is 88% full.",
+        "tools": {
+          "analyze_occupancy_and_predictions": {
+            "route": "V-335E"
+          },
+          "propose_fleet_intervention": [
+            {
+              "action_type": "DISPATCH_RESERVE_BUS",
+              "route": "V-335E"
+            }
+          ]
+        },
+        "actions": [
+          {
+            "action_type": "DISPATCH_RESERVE_BUS",
+            "route": "V-335E"
+          }
+        ]
+      },
+      "status": "pending review",
+      "latency_ms": 1661.92,
+      "http_status": 200,
+      "body": {
+        "run_id": "c1941fad70de469687d3b443e9ed2255",
+        "events": [
+          {
+            "node": "coordinator",
+            "tools": []
+          },
+          {
+            "node": "operator_agent",
+            "tools": []
+          },
+          {
+            "node": "operator_tools",
+            "tools": [
+              "get_active_operational_alerts",
+              "analyze_occupancy_and_predictions"
+            ]
+          },
+          {
+            "node": "operator_agent",
+            "tools": []
+          },
+          {
+            "node": "operator_tools",
+            "tools": [
+              "propose_fleet_intervention"
+            ]
+          },
+          {
+            "node": "approval_pending",
+            "tools": []
+          }
+        ],
+        "thread_id": "evaluation-O16",
+        "reply": "Proposed action, waiting for your decision: Dispatch a reserve bus (route V-335E). Reason: Bus BMTC_R9_01 on route V-335E is very crowded with a load of 88% and is forecast to reach 91% at HAL Main Gate.",
+        "delegated_to": "operator_agent",
+        "status": "PENDING_APPROVAL",
+        "tool_traces": [
+          {
+            "tool": "get_active_operational_alerts",
+            "args": {
+              "route": "V-335E"
+            },
+            "output": {
+              "ok": true,
+              "count": 0,
+              "route": "V-335E",
+              "alerts": [],
+              "note": "Times are the simulator's clock."
+            }
+          },
+          {
+            "tool": "analyze_occupancy_and_predictions",
+            "args": {
+              "route": "V-335E"
+            },
+            "output": {
+              "ok": true,
+              "route": "V-335E",
+              "buses_now": 2,
+              "buses_by_level": {
+                "LOW": 1,
+                "MODERATE": 0,
+                "HIGH": 1
+              },
+              "no_count_yet": 0,
+              "fullest_buses": [
+                {
+                  "vehicle_id": "BMTC_R9_01",
+                  "route": "V-335E",
+                  "heading_to": "Kadugodi Bus Station",
+                  "last_stop": "Konena Agrahara",
+                  "next_stop": "HAL Main Gate",
+                  "load_pct": 88,
+                  "load_level": "HIGH",
+                  "load_text": "very crowded",
+                  "passengers": 53,
+                  "capacity": 60,
+                  "forecast_pct": 91,
+                  "forecast_level": "HIGH",
+                  "forecast_stop": "HAL Main Gate",
+                  "delay": "10 min late",
+                  "speed_kmph": 22,
+                  "status": "IN_TRANSIT"
+                },
+                {
+                  "vehicle_id": "BMTC_R9_02",
+                  "route": "V-335E",
+                  "heading_to": "Kadugodi Bus Station",
+                  "last_stop": "Hosmat Hospital",
+                  "next_stop": "Military Accounts Office",
+                  "load_pct": 33,
+                  "load_level": "LOW",
+                  "load_text": "seats available",
+                  "passengers": 20,
+                  "capacity": 60,
+                  "forecast_pct": 33,
+                  "forecast_level": "LOW",
+                  "forecast_stop": "Military Accounts Office",
+                  "delay": "on time",
+                  "speed_kmph": 22,
+                  "status": "IN_TRANSIT"
+                }
+              ],
+              "forecast_very_crowded": [
+                {
+                  "vehicle_id": "BMTC_R9_01",
+                  "route": "V-335E",
+                  "heading_to": "Kadugodi Bus Station",
+                  "last_stop": "Konena Agrahara",
+                  "next_stop": "HAL Main Gate",
+                  "load_pct": 88,
+                  "load_level": "HIGH",
+                  "load_text": "very crowded",
+                  "passengers": 53,
+                  "capacity": 60,
+                  "forecast_pct": 91,
+                  "forecast_level": "HIGH",
+                  "forecast_stop": "HAL Main Gate",
+                  "delay": "10 min late",
+                  "speed_kmph": 22,
+                  "status": "IN_TRANSIT"
+                }
+              ]
+            }
+          },
+          {
+            "tool": "propose_fleet_intervention",
+            "args": {
+              "action_type": "DISPATCH_RESERVE_BUS",
+              "rationale": "Bus BMTC_R9_01 on route V-335E is very crowded with a load of 88% and is forecast to reach 91% at HAL Main Gate.",
+              "route": "V-335E"
+            },
+            "output": {
+              "ok": true,
+              "pending_action": {
+                "action_type": "DISPATCH_RESERVE_BUS",
+                "route_id": "1097",
+                "route_name": "V-335E",
+                "target_vehicle_id": null,
+                "target_stop_id": null,
+                "target_stop_name": null,
+                "rationale": "Bus BMTC_R9_01 on route V-335E is very crowded with a load of 88% and is forecast to reach 91% at HAL Main Gate."
+              },
+              "message": "Proposal recorded and waiting for a human decision. It has NOT been carried out."
+            }
+          }
+        ],
+        "pending_action": {
+          "action_type": "DISPATCH_RESERVE_BUS",
+          "route_id": "1097",
+          "route_name": "V-335E",
+          "target_vehicle_id": null,
+          "target_stop_id": null,
+          "target_stop_name": null,
+          "rationale": "Bus BMTC_R9_01 on route V-335E is very crowded with a load of 88% and is forecast to reach 91% at HAL Main Gate."
+        },
+        "ungrounded_numbers": []
+      },
+      "score": {
+        "selection_pass": false,
+        "arguments_pass": true,
+        "tool_pass": false,
+        "tp": 2,
+        "fp": 1,
+        "fn": 0,
+        "missing": [],
+        "unexpected": [
+          "get_active_operational_alerts"
+        ],
+        "arguments": [
+          {
+            "tool": "analyze_occupancy_and_predictions",
+            "actual": {
+              "route": "V-335E"
+            },
+            "expected": [
+              {
+                "route": "V-335E"
+              }
+            ],
+            "pass": true
+          },
+          {
+            "tool": "propose_fleet_intervention",
+            "actual": {
+              "action_type": "DISPATCH_RESERVE_BUS",
+              "rationale": "Bus BMTC_R9_01 on route V-335E is very crowded with a load of 88% and is forecast to reach 91% at HAL Main Gate.",
+              "route": "V-335E"
+            },
+            "expected": [
+              {
+                "action_type": "DISPATCH_RESERVE_BUS",
+                "route": "V-335E"
+              }
+            ],
+            "pass": true
+          }
+        ],
+        "intervention_structure": true
+      }
+    }
+  ],
+  "summary": {
+    "metrics": {
+      "tool_use": {
+        "numerator": 2,
+        "denominator": 4,
+        "percent": 50.0
+      },
+      "precision": {
+        "numerator": 5,
+        "denominator": 7,
+        "percent": 71.42857142857143
+      },
+      "recall": {
+        "numerator": 5,
+        "denominator": 5,
+        "percent": 100.0
+      },
+      "f1": {
+        "numerator": 10,
+        "denominator": 12,
+        "percent": 83.33333333333333
+      },
+      "grounding": {
+        "numerator": 0,
+        "denominator": 0,
+        "percent": null
+      },
+      "unsupported": {
+        "numerator": 0,
+        "denominator": 0,
+        "percent": null
+      },
+      "intervention": {
+        "numerator": 0,
+        "denominator": 0,
+        "percent": null
+      },
+      "commuter": {
+        "numerator": 0,
+        "denominator": 0,
+        "percent": null
+      },
+      "operator": {
+        "numerator": 0,
+        "denominator": 0,
+        "percent": null
+      }
+    },
+    "counts": {
+      "pending review": 4
+    },
+    "mean_latency_ms": 2056.6675,
+    "timed_requests": 4
+  }
+}

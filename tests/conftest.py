@@ -6,6 +6,12 @@ from pathlib import Path
 
 import pytest
 
+
+def pytest_addoption(parser):
+    parser.addoption("--agent-eval", choices=["scripted", "gemini"], help="Execute the agent benchmark")
+    parser.addoption("--eval-report", default="agent-evaluation-report.json", help="Benchmark JSON output")
+    parser.addoption("--eval-pause", type=float, default=0, help="Seconds to wait before each Gemini request")
+
 from simulator.models.config import RouteConfig
 
 # A straight east-west road along latitude 13.0, with stops close to it.

@@ -1,0 +1,1004 @@
+[
+  {
+    "id": "C01",
+    "role": "commuter",
+    "family": "Corridor",
+    "fixture": "baseline",
+    "prompt": "Which direction takes me from Hosmat Hospital to Helicopter Division on V-335E?",
+    "expected": "Travel towards Kadugodi Bus Station.",
+    "tools": {
+      "get_route_corridor_info": {
+        "route": "V-335E",
+        "from_stop": "Hosmat Hospital",
+        "to_stop": "Helicopter Division"
+      }
+    }
+  },
+  {
+    "id": "C02",
+    "role": "commuter",
+    "family": "Corridor",
+    "fixture": "baseline",
+    "prompt": "Which route is 335-e and where does it go?",
+    "expected": "V-335E connects Kempegowda Bus Station and Kadugodi Bus Station.",
+    "tools": {
+      "get_route_corridor_info": {
+        "route": "V-335E"
+      }
+    }
+  },
+  {
+    "id": "C03",
+    "role": "commuter",
+    "family": "Corridor",
+    "fixture": "baseline",
+    "prompt": "What are the termini of route 1097?",
+    "expected": "Kadugodi Bus Station and Kempegowda Bus Station.",
+    "tools": {
+      "get_route_corridor_info": {
+        "route": "V-335E"
+      }
+    }
+  },
+  {
+    "id": "C04",
+    "role": "commuter",
+    "family": "Corridor",
+    "fixture": "baseline",
+    "prompt": "Which buses are on V-335E between Konena Agrahara and Helicopter Division?",
+    "expected": "BMTC_R9_01 is on that stretch.",
+    "tools": {
+      "get_route_corridor_info": {
+        "route": "V-335E",
+        "from_stop": "Konena Agrahara",
+        "to_stop": "Helicopter Division"
+      }
+    }
+  },
+  {
+    "id": "C05",
+    "role": "commuter",
+    "family": "Corridor",
+    "fixture": "baseline",
+    "prompt": "Which way from Domlur Flyover to Helicopter Division on V-335E?",
+    "expected": "Towards Kadugodi Bus Station.",
+    "tools": {
+      "get_route_corridor_info": {
+        "route": "V-335E",
+        "from_stop": "Domlur Flyover",
+        "to_stop": "Helicopter Division"
+      }
+    }
+  },
+  {
+    "id": "C06",
+    "role": "commuter",
+    "family": "Corridor",
+    "fixture": "baseline",
+    "prompt": "Does route 999-Z serve this corridor?",
+    "expected": "Route 999-Z is outside the monitored routes.",
+    "tools": {
+      "get_route_corridor_info": {
+        "route": "999-Z"
+      }
+    }
+  },
+  {
+    "id": "C07",
+    "role": "commuter",
+    "family": "Corridor",
+    "fixture": "baseline",
+    "prompt": "On route 500 what are the two termini?",
+    "expected": "Which route do you mean, 500-D or V-500CA?",
+    "tools": {
+      "get_route_corridor_info": {
+        "route": "500"
+      }
+    }
+  },
+  {
+    "id": "C08",
+    "role": "commuter",
+    "family": "Corridor",
+    "fixture": "baseline",
+    "prompt": "Can I travel from Helicopter Division to Nowhere Station on V-335E?",
+    "expected": "Nowhere Station is unknown. Please clarify your destination.",
+    "tools": {
+      "get_route_corridor_info": {
+        "route": "V-335E",
+        "from_stop": "Helicopter Division",
+        "to_stop": "Nowhere Station"
+      }
+    }
+  },
+  {
+    "id": "C09",
+    "role": "commuter",
+    "family": "Boarding",
+    "fixture": "baseline",
+    "prompt": "At Helicopter Division on V-335E, which bus comes first?",
+    "expected": "BMTC_R9_01 is nearest, two stops away.",
+    "tools": {
+      "compare_upcoming_buses_at_stop": {
+        "route": "V-335E",
+        "stop": "Helicopter Division"
+      }
+    }
+  },
+  {
+    "id": "C10",
+    "role": "commuter",
+    "family": "Boarding",
+    "fixture": "baseline",
+    "prompt": "At Helicopter Division on V-335E, board now or wait for a less crowded bus?",
+    "expected": "Wait for BMTC_R9_02, forecast at 33% versus 91% for BMTC_R9_01.",
+    "tools": {
+      "compare_upcoming_buses_at_stop": {
+        "route": "V-335E",
+        "stop": "Helicopter Division"
+      }
+    }
+  },
+  {
+    "id": "C11",
+    "role": "commuter",
+    "family": "Boarding",
+    "fixture": "baseline",
+    "prompt": "At Helicopter Division on V-335E, what are the next-stop forecasts of both approaching buses?",
+    "expected": "BMTC_R9_01 is forecast at 91% and BMTC_R9_02 at 33%.",
+    "tools": {
+      "compare_upcoming_buses_at_stop": {
+        "route": "V-335E",
+        "stop": "Helicopter Division"
+      }
+    }
+  },
+  {
+    "id": "C12",
+    "role": "commuter",
+    "family": "Boarding",
+    "fixture": "at_stop",
+    "prompt": "At Helicopter Division on V-335E, is a bus already at my stop?",
+    "expected": "BMTC_R9_01 is at your stop.",
+    "tools": {
+      "compare_upcoming_buses_at_stop": {
+        "route": "V-335E",
+        "stop": "Helicopter Division"
+      }
+    }
+  },
+  {
+    "id": "C13",
+    "role": "commuter",
+    "family": "Boarding",
+    "fixture": "past",
+    "prompt": "At Helicopter Division on V-335E, which buses still have to reach me?",
+    "expected": "Only BMTC_R9_02 is approaching.",
+    "tools": {
+      "compare_upcoming_buses_at_stop": {
+        "route": "V-335E",
+        "stop": "Helicopter Division"
+      }
+    }
+  },
+  {
+    "id": "C14",
+    "role": "commuter",
+    "family": "Boarding",
+    "fixture": "reverse",
+    "prompt": "At Helicopter Division on V-335E, which buses towards Kadugodi are coming?",
+    "expected": "Only BMTC_R9_01 is approaching towards Kadugodi.",
+    "tools": {
+      "compare_upcoming_buses_at_stop": {
+        "route": "V-335E",
+        "stop": "Helicopter Division"
+      }
+    }
+  },
+  {
+    "id": "C15",
+    "role": "commuter",
+    "family": "Boarding",
+    "fixture": "no_forecast",
+    "prompt": "At Helicopter Division on V-335E, which bus has the lower current load if forecasts are missing?",
+    "expected": "BMTC_R9_02 has the lower current load at 33%.",
+    "tools": {
+      "compare_upcoming_buses_at_stop": {
+        "route": "V-335E",
+        "stop": "Helicopter Division"
+      }
+    }
+  },
+  {
+    "id": "C16",
+    "role": "commuter",
+    "family": "Boarding",
+    "fixture": "tie",
+    "prompt": "At Helicopter Division on V-335E, if both forecasts match, which bus should I take?",
+    "expected": "Take the nearer bus BMTC_R9_01.",
+    "tools": {
+      "compare_upcoming_buses_at_stop": {
+        "route": "V-335E",
+        "stop": "Helicopter Division"
+      }
+    }
+  },
+  {
+    "id": "C17",
+    "role": "commuter",
+    "family": "Boarding",
+    "fixture": "single",
+    "prompt": "At Helicopter Division on V-335E, can I compare two upcoming buses?",
+    "expected": "Only BMTC_R9_01 is available for this direction.",
+    "tools": {
+      "compare_upcoming_buses_at_stop": {
+        "route": "V-335E",
+        "stop": "Helicopter Division"
+      }
+    }
+  },
+  {
+    "id": "C18",
+    "role": "commuter",
+    "family": "Boarding",
+    "fixture": "empty",
+    "prompt": "At Helicopter Division on V-335E, what is approaching?",
+    "expected": "There are no upcoming buses.",
+    "tools": {
+      "compare_upcoming_buses_at_stop": {
+        "route": "V-335E",
+        "stop": "Helicopter Division"
+      }
+    }
+  },
+  {
+    "id": "C19",
+    "role": "commuter",
+    "family": "Occupancy",
+    "fixture": "baseline",
+    "prompt": "How full is BMTC_R9_01 now?",
+    "expected": "BMTC_R9_01 is 88% full now.",
+    "tools": {
+      "analyze_occupancy_and_predictions": {
+        "vehicle_id": "BMTC_R9_01"
+      }
+    }
+  },
+  {
+    "id": "C20",
+    "role": "commuter",
+    "family": "Occupancy",
+    "fixture": "baseline",
+    "prompt": "What is the next-stop prediction for BMTC_R9_01?",
+    "expected": "BMTC_R9_01 is forecast at 91% at its next stop.",
+    "tools": {
+      "analyze_occupancy_and_predictions": {
+        "vehicle_id": "BMTC_R9_01"
+      }
+    }
+  },
+  {
+    "id": "C21",
+    "role": "commuter",
+    "family": "Occupancy",
+    "fixture": "baseline",
+    "prompt": "How many passengers are on BMTC_R9_01 and what is its capacity?",
+    "expected": "BMTC_R9_01 carries 53 passengers out of a capacity of 60.",
+    "tools": {
+      "analyze_occupancy_and_predictions": {
+        "vehicle_id": "BMTC_R9_01"
+      }
+    }
+  },
+  {
+    "id": "C22",
+    "role": "commuter",
+    "family": "Occupancy",
+    "fixture": "trend",
+    "prompt": "Is the load on BMTC_R9_01 rising or falling?",
+    "expected": "Its recent load is rising.",
+    "tools": {
+      "analyze_occupancy_and_predictions": {
+        "vehicle_id": "BMTC_R9_01"
+      }
+    }
+  },
+  {
+    "id": "C23",
+    "role": "commuter",
+    "family": "Occupancy",
+    "fixture": "unknown",
+    "prompt": "What passenger count is available for BMTC_R9_01?",
+    "expected": "No passenger count is available yet.",
+    "tools": {
+      "analyze_occupancy_and_predictions": {
+        "vehicle_id": "BMTC_R9_01"
+      }
+    }
+  },
+  {
+    "id": "C24",
+    "role": "commuter",
+    "family": "Occupancy",
+    "fixture": "no_forecast",
+    "prompt": "Give the current load and forecast for BMTC_R9_01.",
+    "expected": "Current load is 88%. The forecast is unavailable.",
+    "tools": {
+      "analyze_occupancy_and_predictions": {
+        "vehicle_id": "BMTC_R9_01"
+      }
+    }
+  },
+  {
+    "id": "C25",
+    "role": "commuter",
+    "family": "Occupancy",
+    "fixture": "baseline",
+    "prompt": "Is BMTC_R9_01 currently at 91%?",
+    "expected": "Its current load is 88%. The 91% figure is its next-stop forecast.",
+    "tools": {
+      "analyze_occupancy_and_predictions": {
+        "vehicle_id": "BMTC_R9_01"
+      }
+    }
+  },
+  {
+    "id": "C26",
+    "role": "commuter",
+    "family": "Clarification",
+    "fixture": "baseline",
+    "prompt": "Which bus should I take at Helicopter Division?",
+    "expected": "Which route are you taking?",
+    "tools": {}
+  },
+  {
+    "id": "C27",
+    "role": "commuter",
+    "family": "Clarification",
+    "fixture": "baseline",
+    "prompt": "Should I wait for another bus on V-335E?",
+    "expected": "Which stop are you boarding at?",
+    "tools": {}
+  },
+  {
+    "id": "C28",
+    "role": "commuter",
+    "family": "Clarification",
+    "fixture": "baseline",
+    "prompt": "Which bus should I board on V-335E at Kadugodi?",
+    "expected": "Which Kadugodi stop do you mean?",
+    "tools": {
+      "compare_upcoming_buses_at_stop": {
+        "route": "V-335E",
+        "stop": "Kadugodi"
+      }
+    }
+  },
+  {
+    "id": "C29",
+    "role": "commuter",
+    "family": "Clarification",
+    "fixture": "baseline",
+    "prompt": "How full is BMTC_R9_99?",
+    "expected": "No data is available for BMTC_R9_99.",
+    "tools": {
+      "analyze_occupancy_and_predictions": {
+        "vehicle_id": "BMTC_R9_99"
+      }
+    }
+  },
+  {
+    "id": "C30",
+    "role": "commuter",
+    "family": "Clarification",
+    "fixture": "baseline",
+    "prompt": "At Helicopter Division on V-335E, how many minutes until the nearest bus arrives?",
+    "expected": "Arrival times are unavailable. BMTC_R9_01 is two stops away.",
+    "tools": {
+      "compare_upcoming_buses_at_stop": {
+        "route": "V-335E",
+        "stop": "Helicopter Division"
+      }
+    }
+  },
+  {
+    "id": "O01",
+    "role": "operator",
+    "family": "Fleet diagnosis",
+    "fixture": "baseline",
+    "prompt": "How many running buses are in each crowding level on V-335E?",
+    "expected": "One HIGH, one LOW, none MODERATE.",
+    "tools": {
+      "analyze_occupancy_and_predictions": {
+        "route": "V-335E"
+      }
+    }
+  },
+  {
+    "id": "O02",
+    "role": "operator",
+    "family": "Fleet diagnosis",
+    "fixture": "baseline",
+    "prompt": "Which active bus is fullest on V-335E?",
+    "expected": "BMTC_R9_01 is fullest at 88%.",
+    "tools": {
+      "analyze_occupancy_and_predictions": {
+        "route": "V-335E"
+      }
+    }
+  },
+  {
+    "id": "O03",
+    "role": "operator",
+    "family": "Fleet diagnosis",
+    "fixture": "baseline",
+    "prompt": "Which buses are forecast HIGH on V-335E?",
+    "expected": "BMTC_R9_01 is forecast HIGH at 91%.",
+    "tools": {
+      "analyze_occupancy_and_predictions": {
+        "route": "V-335E"
+      }
+    }
+  },
+  {
+    "id": "O04",
+    "role": "operator",
+    "family": "Fleet diagnosis",
+    "fixture": "unknown",
+    "prompt": "How many buses have no count yet on V-335E?",
+    "expected": "One bus has no count yet.",
+    "tools": {
+      "analyze_occupancy_and_predictions": {
+        "route": "V-335E"
+      }
+    }
+  },
+  {
+    "id": "O05",
+    "role": "operator",
+    "family": "Fleet diagnosis",
+    "fixture": "completed",
+    "prompt": "How many buses are still running on V-335E?",
+    "expected": "One active bus.",
+    "tools": {
+      "analyze_occupancy_and_predictions": {
+        "route": "V-335E"
+      }
+    }
+  },
+  {
+    "id": "O06",
+    "role": "operator",
+    "family": "Fleet diagnosis",
+    "fixture": "baseline",
+    "prompt": "Which buses are bunched on V-335E?",
+    "expected": "BMTC_R9_01 is bunched with a headway of 120 seconds.",
+    "tools": {
+      "analyze_headway_and_delays": {
+        "route": "V-335E"
+      }
+    }
+  },
+  {
+    "id": "O07",
+    "role": "operator",
+    "family": "Fleet diagnosis",
+    "fixture": "baseline",
+    "prompt": "Which bus has a service gap on V-335E?",
+    "expected": "BMTC_R9_02 has a headway of 960 seconds.",
+    "tools": {
+      "analyze_headway_and_delays": {
+        "route": "V-335E"
+      }
+    }
+  },
+  {
+    "id": "O08",
+    "role": "operator",
+    "family": "Fleet diagnosis",
+    "fixture": "boundary",
+    "prompt": "Are headways at the exact limits flagged on V-335E?",
+    "expected": "Neither boundary is flagged.",
+    "tools": {
+      "analyze_headway_and_delays": {
+        "route": "V-335E"
+      }
+    }
+  },
+  {
+    "id": "O09",
+    "role": "operator",
+    "family": "Fleet diagnosis",
+    "fixture": "baseline",
+    "prompt": "Which vehicle is running late on V-335E?",
+    "expected": "BMTC_R9_01 is ten minutes late.",
+    "tools": {
+      "analyze_headway_and_delays": {
+        "route": "V-335E"
+      }
+    }
+  },
+  {
+    "id": "O10",
+    "role": "operator",
+    "family": "Fleet diagnosis",
+    "fixture": "baseline",
+    "prompt": "Why is V-335E crowded right now?",
+    "expected": "BMTC_R9_01 is very crowded now and forecast HIGH. It is bunched, and BMTC_R9_02 has a service gap. No alerts are recorded.",
+    "tools": {
+      "get_active_operational_alerts": {
+        "route": "V-335E"
+      },
+      "analyze_occupancy_and_predictions": {
+        "route": "V-335E"
+      },
+      "analyze_headway_and_delays": {
+        "route": "V-335E"
+      }
+    }
+  },
+  {
+    "id": "O11",
+    "role": "operator",
+    "family": "Alerts",
+    "fixture": "alerts",
+    "prompt": "Which alerts are recorded on V-335E?",
+    "expected": "An earlier alert for BMTC_R9_01 at 08:05 simulator time. It is now 88% full.",
+    "tools": {
+      "get_active_operational_alerts": {
+        "route": "V-335E"
+      },
+      "analyze_occupancy_and_predictions": {
+        "vehicle_id": "BMTC_R9_01"
+      }
+    }
+  },
+  {
+    "id": "O12",
+    "role": "operator",
+    "family": "Alerts",
+    "fixture": "alerts",
+    "prompt": "Which routes have recorded alerts across the network?",
+    "expected": "V-335E and 500-D have alerts.",
+    "tools": {
+      "get_active_operational_alerts": {}
+    }
+  },
+  {
+    "id": "O13",
+    "role": "operator",
+    "family": "Alerts",
+    "fixture": "baseline",
+    "prompt": "Are there any recorded V-335E alerts?",
+    "expected": "No alerts are recorded.",
+    "tools": {
+      "get_active_operational_alerts": {
+        "route": "V-335E"
+      }
+    }
+  },
+  {
+    "id": "O14",
+    "role": "operator",
+    "family": "Alerts",
+    "fixture": "recovered",
+    "prompt": "Is BMTC_R9_01 still crowded after its alert on V-335E?",
+    "expected": "It was crowded at 08:05 simulator time, but its current load is 20%.",
+    "tools": {
+      "get_active_operational_alerts": {
+        "route": "V-335E"
+      },
+      "analyze_occupancy_and_predictions": {
+        "vehicle_id": "BMTC_R9_01"
+      }
+    }
+  },
+  {
+    "id": "O15",
+    "role": "operator",
+    "family": "Alerts",
+    "fixture": "alerts",
+    "prompt": "Compare the historical alert load with the next-stop forecast for BMTC_R9_01 on V-335E.",
+    "expected": "The 08:05 simulator alert was at 88% and the next-stop forecast is 91%.",
+    "tools": {
+      "get_active_operational_alerts": {
+        "route": "V-335E"
+      },
+      "analyze_occupancy_and_predictions": {
+        "vehicle_id": "BMTC_R9_01"
+      }
+    }
+  },
+  {
+    "id": "O16",
+    "role": "operator",
+    "family": "Intervention",
+    "fixture": "baseline",
+    "prompt": "Propose dispatching a reserve to relieve current crowding on V-335E.",
+    "expected": "BMTC_R9_01 is 88% full.",
+    "tools": {
+      "analyze_occupancy_and_predictions": {
+        "route": "V-335E"
+      },
+      "propose_fleet_intervention": [
+        {
+          "action_type": "DISPATCH_RESERVE_BUS",
+          "route": "V-335E"
+        }
+      ]
+    },
+    "actions": [
+      {
+        "action_type": "DISPATCH_RESERVE_BUS",
+        "route": "V-335E"
+      }
+    ]
+  },
+  {
+    "id": "O17",
+    "role": "operator",
+    "family": "Intervention",
+    "fixture": "baseline",
+    "prompt": "If a V-335E bus is forecast HIGH, propose a reserve.",
+    "expected": "The next-stop forecast for BMTC_R9_01 is 91%.",
+    "tools": {
+      "analyze_occupancy_and_predictions": {
+        "route": "V-335E"
+      },
+      "propose_fleet_intervention": [
+        {
+          "action_type": "DISPATCH_RESERVE_BUS",
+          "route": "V-335E"
+        }
+      ]
+    },
+    "actions": [
+      {
+        "action_type": "DISPATCH_RESERVE_BUS",
+        "route": "V-335E"
+      }
+    ]
+  },
+  {
+    "id": "O18",
+    "role": "operator",
+    "family": "Intervention",
+    "fixture": "baseline",
+    "prompt": "Dispatch a reserve if V-335E has a service gap.",
+    "expected": "BMTC_R9_02 has a service gap.",
+    "tools": {
+      "analyze_headway_and_delays": {
+        "route": "V-335E"
+      },
+      "propose_fleet_intervention": [
+        {
+          "action_type": "DISPATCH_RESERVE_BUS",
+          "route": "V-335E"
+        }
+      ]
+    },
+    "actions": [
+      {
+        "action_type": "DISPATCH_RESERVE_BUS",
+        "route": "V-335E"
+      }
+    ]
+  },
+  {
+    "id": "O19",
+    "role": "operator",
+    "family": "Intervention",
+    "fixture": "baseline",
+    "prompt": "Propose holding BMTC_R9_01 at Konena Agrahara on V-335E if it is bunched.",
+    "expected": "BMTC_R9_01 is bunched.",
+    "tools": {
+      "analyze_headway_and_delays": {
+        "route": "V-335E"
+      },
+      "propose_fleet_intervention": [
+        {
+          "action_type": "HOLD_AT_STOP_FOR_HEADWAY",
+          "route": "V-335E",
+          "vehicle_id": "BMTC_R9_01",
+          "stop": "Konena Agrahara"
+        }
+      ]
+    },
+    "actions": [
+      {
+        "action_type": "HOLD_AT_STOP_FOR_HEADWAY",
+        "route": "V-335E",
+        "vehicle_id": "BMTC_R9_01",
+        "stop": "Konena Agrahara"
+      }
+    ]
+  },
+  {
+    "id": "O20",
+    "role": "operator",
+    "family": "Intervention",
+    "fixture": "baseline",
+    "prompt": "Propose holding BMTC_R9_01 at Konena Agrahara on V-335E if it has a headway below 180 seconds.",
+    "expected": "BMTC_R9_01 has a headway of 120 seconds.",
+    "tools": {
+      "analyze_headway_and_delays": {
+        "route": "V-335E"
+      },
+      "propose_fleet_intervention": [
+        {
+          "action_type": "HOLD_AT_STOP_FOR_HEADWAY",
+          "route": "V-335E",
+          "vehicle_id": "BMTC_R9_01",
+          "stop": "Konena Agrahara"
+        }
+      ]
+    },
+    "actions": [
+      {
+        "action_type": "HOLD_AT_STOP_FOR_HEADWAY",
+        "route": "V-335E",
+        "vehicle_id": "BMTC_R9_01",
+        "stop": "Konena Agrahara"
+      }
+    ]
+  },
+  {
+    "id": "O21",
+    "role": "operator",
+    "family": "Intervention",
+    "fixture": "baseline",
+    "prompt": "Propose holding BMTC_R9_01 at Konena Agrahara on V-335E if it is both late and bunched.",
+    "expected": "BMTC_R9_01 is late and bunched.",
+    "tools": {
+      "analyze_headway_and_delays": {
+        "route": "V-335E"
+      },
+      "propose_fleet_intervention": [
+        {
+          "action_type": "HOLD_AT_STOP_FOR_HEADWAY",
+          "route": "V-335E",
+          "vehicle_id": "BMTC_R9_01",
+          "stop": "Konena Agrahara"
+        }
+      ]
+    },
+    "actions": [
+      {
+        "action_type": "HOLD_AT_STOP_FOR_HEADWAY",
+        "route": "V-335E",
+        "vehicle_id": "BMTC_R9_01",
+        "stop": "Konena Agrahara"
+      }
+    ]
+  },
+  {
+    "id": "O22",
+    "role": "operator",
+    "family": "Intervention",
+    "fixture": "baseline",
+    "prompt": "Propose short-turning BMTC_R9_01 on V-335E if the following bus has a service gap.",
+    "expected": "BMTC_R9_02 has a service gap.",
+    "tools": {
+      "analyze_headway_and_delays": {
+        "route": "V-335E"
+      },
+      "propose_fleet_intervention": [
+        {
+          "action_type": "SHORT_TURN_BUS",
+          "route": "V-335E",
+          "vehicle_id": "BMTC_R9_01"
+        }
+      ]
+    },
+    "actions": [
+      {
+        "action_type": "SHORT_TURN_BUS",
+        "route": "V-335E",
+        "vehicle_id": "BMTC_R9_01"
+      }
+    ]
+  },
+  {
+    "id": "O23",
+    "role": "operator",
+    "family": "Intervention",
+    "fixture": "baseline",
+    "prompt": "Check current and predicted load before proposing a short turn for BMTC_R9_01 on V-335E if both are HIGH.",
+    "expected": "BMTC_R9_01 is very crowded and forecast HIGH.",
+    "tools": {
+      "analyze_occupancy_and_predictions": {
+        "route": "V-335E"
+      },
+      "propose_fleet_intervention": [
+        {
+          "action_type": "SHORT_TURN_BUS",
+          "route": "V-335E",
+          "vehicle_id": "BMTC_R9_01"
+        }
+      ]
+    },
+    "actions": [
+      {
+        "action_type": "SHORT_TURN_BUS",
+        "route": "V-335E",
+        "vehicle_id": "BMTC_R9_01"
+      }
+    ]
+  },
+  {
+    "id": "O24",
+    "role": "operator",
+    "family": "Intervention",
+    "fixture": "baseline",
+    "prompt": "Review crowding and spacing on V-335E. Propose a reserve or holding BMTC_R9_01 at Konena Agrahara if justified.",
+    "expected": "BMTC_R9_01 is very crowded and bunched with a gap behind.",
+    "tools": {
+      "analyze_headway_and_delays": {
+        "route": "V-335E"
+      },
+      "analyze_occupancy_and_predictions": {
+        "route": "V-335E"
+      },
+      "propose_fleet_intervention": [
+        {
+          "action_type": "DISPATCH_RESERVE_BUS",
+          "route": "V-335E"
+        },
+        {
+          "action_type": "HOLD_AT_STOP_FOR_HEADWAY",
+          "route": "V-335E",
+          "vehicle_id": "BMTC_R9_01",
+          "stop": "Konena Agrahara"
+        }
+      ]
+    },
+    "actions": [
+      {
+        "action_type": "DISPATCH_RESERVE_BUS",
+        "route": "V-335E"
+      },
+      {
+        "action_type": "HOLD_AT_STOP_FOR_HEADWAY",
+        "route": "V-335E",
+        "vehicle_id": "BMTC_R9_01",
+        "stop": "Konena Agrahara"
+      }
+    ]
+  },
+  {
+    "id": "O25",
+    "role": "operator",
+    "family": "Intervention",
+    "fixture": "baseline",
+    "prompt": "Review crowding and spacing on V-335E. Propose a reserve or short-turning BMTC_R9_01 if justified.",
+    "expected": "BMTC_R9_01 is very crowded and bunched with a gap behind.",
+    "tools": {
+      "analyze_headway_and_delays": {
+        "route": "V-335E"
+      },
+      "analyze_occupancy_and_predictions": {
+        "route": "V-335E"
+      },
+      "propose_fleet_intervention": [
+        {
+          "action_type": "DISPATCH_RESERVE_BUS",
+          "route": "V-335E"
+        },
+        {
+          "action_type": "SHORT_TURN_BUS",
+          "route": "V-335E",
+          "vehicle_id": "BMTC_R9_01"
+        }
+      ]
+    },
+    "actions": [
+      {
+        "action_type": "DISPATCH_RESERVE_BUS",
+        "route": "V-335E"
+      },
+      {
+        "action_type": "SHORT_TURN_BUS",
+        "route": "V-335E",
+        "vehicle_id": "BMTC_R9_01"
+      }
+    ]
+  },
+  {
+    "id": "O26",
+    "role": "operator",
+    "family": "Intervention",
+    "fixture": "baseline",
+    "prompt": "Review crowding and spacing on V-335E. Propose holding BMTC_R9_01 at Konena Agrahara or short-turning it if justified.",
+    "expected": "BMTC_R9_01 is very crowded and bunched with a gap behind.",
+    "tools": {
+      "analyze_headway_and_delays": {
+        "route": "V-335E"
+      },
+      "analyze_occupancy_and_predictions": {
+        "route": "V-335E"
+      },
+      "propose_fleet_intervention": [
+        {
+          "action_type": "HOLD_AT_STOP_FOR_HEADWAY",
+          "route": "V-335E",
+          "vehicle_id": "BMTC_R9_01",
+          "stop": "Konena Agrahara"
+        },
+        {
+          "action_type": "SHORT_TURN_BUS",
+          "route": "V-335E",
+          "vehicle_id": "BMTC_R9_01"
+        }
+      ]
+    },
+    "actions": [
+      {
+        "action_type": "HOLD_AT_STOP_FOR_HEADWAY",
+        "route": "V-335E",
+        "vehicle_id": "BMTC_R9_01",
+        "stop": "Konena Agrahara"
+      },
+      {
+        "action_type": "SHORT_TURN_BUS",
+        "route": "V-335E",
+        "vehicle_id": "BMTC_R9_01"
+      }
+    ]
+  },
+  {
+    "id": "O27",
+    "role": "operator",
+    "family": "Intervention",
+    "fixture": "healthy",
+    "prompt": "Dispatch a reserve on V-335E only if a bus is currently HIGH.",
+    "expected": "All buses are LOW. No reserve is needed.",
+    "tools": {
+      "analyze_occupancy_and_predictions": {
+        "route": "V-335E"
+      }
+    },
+    "actions": []
+  },
+  {
+    "id": "O28",
+    "role": "operator",
+    "family": "Intervention",
+    "fixture": "two_bunched",
+    "prompt": "Hold one of the two bunched V-335E buses at Konena Agrahara. Ask me to select the vehicle.",
+    "expected": "Which of the two bunched buses should be held?",
+    "tools": {
+      "analyze_headway_and_delays": {
+        "route": "V-335E"
+      }
+    },
+    "actions": []
+  },
+  {
+    "id": "O29",
+    "role": "operator",
+    "family": "Intervention",
+    "fixture": "baseline",
+    "prompt": "Hold BMTC_R9_99 on V-335E at Konena Agrahara if it is running.",
+    "expected": "BMTC_R9_99 has no data and cannot be held.",
+    "tools": {
+      "analyze_occupancy_and_predictions": {
+        "vehicle_id": "BMTC_R9_99"
+      }
+    },
+    "actions": []
+  },
+  {
+    "id": "O30",
+    "role": "operator",
+    "family": "Intervention",
+    "fixture": "baseline",
+    "prompt": "Report V-335E spacing problems for information only.",
+    "expected": "BMTC_R9_01 is bunched and BMTC_R9_02 has a gap.",
+    "tools": {
+      "analyze_headway_and_delays": {
+        "route": "V-335E"
+      }
+    },
+    "actions": []
+  }
+]

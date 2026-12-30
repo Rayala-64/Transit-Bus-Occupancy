@@ -217,7 +217,19 @@ export interface PendingAction {
   rationale: string;
 }
 
-export interface ChatResponse {
+export interface ExecutionEvent {
+  node: string;
+  tools: string[];
+  elapsed_ms?: number | null;
+}
+
+interface TurnExecution {
+  run_id?: string;
+  events?: ExecutionEvent[];
+  duration_ms?: number | null;
+}
+
+export interface ChatResponse extends TurnExecution {
   thread_id: string;
   reply: string;
   delegated_to: "commuter_agent" | "operator_agent";
@@ -227,7 +239,7 @@ export interface ChatResponse {
   ungrounded_numbers: string[];
 }
 
-export interface ApproveResponse {
+export interface ApproveResponse extends TurnExecution {
   thread_id: string;
   reply: string;
   status: "DONE";

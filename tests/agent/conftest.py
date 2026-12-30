@@ -14,7 +14,7 @@ from tests.db.conftest import db, db_connection  # noqa: F401
 
 def pytest_collection_modifyitems(items):
     for item in items:
-        if "tests/agent/" in item.nodeid.replace("\\", "/"):
+        if "tests/agent/" in item.nodeid.replace("\\", "/") and not item.get_closest_marker("evaluation") and not item.get_closest_marker("llm"):
             item.add_marker(pytest.mark.agent)
 
 

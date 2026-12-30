@@ -39,7 +39,19 @@ class PendingAction(AgentModel):
     rationale: str
 
 
-class ChatResponse(AgentModel):
+class ExecutionEvent(AgentModel):
+    node: str
+    tools: list[str] = Field(default_factory=list)
+    elapsed_ms: float | None = None
+
+
+class TurnExecution(AgentModel):
+    run_id: str
+    events: list[ExecutionEvent]
+    duration_ms: float | None = None
+
+
+class ChatResponse(TurnExecution):
     thread_id: str
     reply: str
     delegated_to: Literal["commuter_agent", "operator_agent"]
@@ -49,7 +61,7 @@ class ChatResponse(AgentModel):
     ungrounded_numbers: list[str] = []  # numbers in the reply that no tool returned (the UI warns about these)
 
 
-class ApproveResponse(AgentModel):
+class ApproveResponse(TurnExecution):
     thread_id: str
     reply: str
     status: Literal["DONE"]

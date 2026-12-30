@@ -91,9 +91,18 @@ def test_a_proposal_pauses_and_writes_nothing_until_a_person_approves(agent_clie
 
 def test_approve_writes_exactly_one_row_and_lists_it(agent_client, db, busy_route):
     client = agent_client([call("propose_fleet_intervention", **PROPOSE)])
-    chat(client)
+    pending = chat(client).json()
+    assert [event["node"] for event in pending["events"]] == ["coordinator", "operator_agent", "operator_tools", "approval_pending"]
+    assert pending["events"][2]["tools"] == ["propose_fleet_intervention"]
+    offsets = [event["elapsed_ms"] for event in pending["events"]]
+    assert offsets == sorted(offsets)
+    assert 0 <= offsets[0] <= offsets[-1] <= pending["duration_ms"]
     result = approve(client, "approve")
     body = result.json()
+    assert body["run_id"] == pending["run_id"]
+    assert [event["node"] for event in body["events"]] == ["approval_resumed", "await_approval", "execute_fleet_action", "finish"]
+    assert body["events"][0]["elapsed_ms"] == 0
+    assert body["events"][-1]["elapsed_ms"] <= body["duration_ms"]
     assert result.status_code == 200 and body["decision"] == "APPROVED" and body["status"] == "DONE" and "simulated" in body["reply"]
     stored = rows(db)
     assert len(stored) == 1 and stored[0][:5] == ("APPROVED", "SHORT_TURN_BUS", "1097", "BMTC_R9_01", THREAD) and stored[0][5] is not None

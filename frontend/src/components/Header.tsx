@@ -32,6 +32,7 @@ export function Header({ view, onView, live, onOpenAssistant }: { view: View; on
       </div>
       <div className="flex items-center gap-4">
         <StatusBar live={live} />
+        <Link href="/evaluation" className="rounded-md px-3 py-1.5 text-sm text-muted hover:bg-bg">Evaluation</Link>
         <Link href="/pipeline" className="rounded-md px-3 py-1.5 text-sm text-muted hover:bg-bg" title="Kafka topics, partitions, offsets, throughput and lag">
           Pipeline
         </Link>

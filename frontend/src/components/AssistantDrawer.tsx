@@ -6,7 +6,7 @@ import { api, ApiError } from "@/lib/api";
 import { chatReducer, emptyChat, EXAMPLES, isStalePending, newThreadId, type Chats } from "@/lib/agent";
 import type { AgentStatus, AssistantRole } from "@/types/transit";
 import { ApprovalCard } from "./ApprovalCard";
-import { ToolTrace } from "./ToolTrace";
+import { ExecutionTimeline } from "./ExecutionTimeline";
 
 const ROLE_TEXT: Record<AssistantRole, string> = {
   commuter: "Commuter: ask about buses, stops and how full they are.",
@@ -157,7 +157,7 @@ export function AssistantDrawer({ open, role, onClose }: { open: boolean; role: 
                   Check these figures on the dashboard: {response.ungrounded_numbers.join(", ")}. They were not in the data the assistant looked up.
                 </p>
               )}
-              <ToolTrace traces={response.tool_traces} />
+              <ExecutionTimeline response={response} decision={item.decision} />
               {response.status === "PENDING_APPROVAL" && response.pending_action && (
                 <ApprovalCard action={response.pending_action} decision={item.decision} error={item.decisionError} deciding={chat.deciding} onDecide={decide} />
               )}

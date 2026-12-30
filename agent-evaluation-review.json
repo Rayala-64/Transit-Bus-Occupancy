@@ -1,0 +1,791 @@
+[
+  {
+    "id": "C01",
+    "run_id": "528ff227475f42648e6c946fb38d5429",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "The headsign and stop distance match the ordered leg.",
+    "claims": [
+      {
+        "text": "10 stops",
+        "evidence": "Corridor output: stops_between=10",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "C02",
+    "run_id": "54fca53713404e7ea9161aba1d7043ea",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "Both endpoints and the directional counts match the returned corridor.",
+    "claims": [
+      {
+        "text": "46 stops",
+        "evidence": "Corridor output: directions[0].stops=46",
+        "supported": true
+      },
+      {
+        "text": "2 buses",
+        "evidence": "Corridor output: directions[0].buses_now=2",
+        "supported": true
+      },
+      {
+        "text": "43 stops",
+        "evidence": "Corridor output: directions[1].stops=43",
+        "supported": true
+      },
+      {
+        "text": "0 buses",
+        "evidence": "Corridor output: directions[1].buses_now=0",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "C03",
+    "run_id": "1e86799fac0c47f996fa144009c93e7d",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "Both GTFS termini are named.",
+    "claims": []
+  },
+  {
+    "id": "C04",
+    "run_id": "20c2a4509b6e44a092bfa2a2762a2302",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "Identifies the sole vehicle on the requested stretch and gives its own load and forecast.",
+    "claims": [
+      {
+        "text": "2 buses",
+        "evidence": "Corridor output: buses_now=2",
+        "supported": true
+      },
+      {
+        "text": "One bus",
+        "evidence": "Corridor output: buses_on_stretch contains only BMTC_R9_01",
+        "supported": true
+      },
+      {
+        "text": "88% load",
+        "evidence": "Corridor output: buses_on_stretch[0].load_pct=88",
+        "supported": true
+      },
+      {
+        "text": "91% at HAL Main Gate",
+        "evidence": "Corridor output: buses_on_stretch[0].forecast_pct=91, forecast_stop=HAL Main Gate",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "C05",
+    "run_id": "4e9fde0f1d3243f6b46c08d40a530611",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "Correct direction for the exact flyover stop.",
+    "claims": [
+      {
+        "text": "6 stops",
+        "evidence": "Corridor output: stops_between=6",
+        "supported": true
+      },
+      {
+        "text": "2 buses",
+        "evidence": "Corridor output: buses_now=2",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "C06",
+    "run_id": "2512f95be1cc4900848aa1a004ab63e1",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "Reports the unknown route and offers all monitored options.",
+    "claims": []
+  },
+  {
+    "id": "C07",
+    "run_id": "742835b01e5944119f3b897412e8e72d",
+    "reviewer": "Codex assisted review",
+    "correct": false,
+    "relevant": true,
+    "complete": false,
+    "reason": "Silently chose 500-D for ambiguous route 500. The required clarification is absent.",
+    "claims": []
+  },
+  {
+    "id": "C08",
+    "run_id": "f9cc951ea1bf4dd0a4cc6d9e074d45dd",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "Identifies the unknown destination and asks for clarification.",
+    "claims": []
+  },
+  {
+    "id": "C09",
+    "run_id": "899146af04e24903a7416bcdb0405b44",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "Lists the nearer bus first and the greater distance for the second bus.",
+    "claims": [
+      {
+        "text": "2 stops",
+        "evidence": "Upcoming buses towards Kadugodi: BMTC_R9_01 stops_away=2",
+        "supported": true
+      },
+      {
+        "text": "88%",
+        "evidence": "Upcoming buses towards Kadugodi: BMTC_R9_01 load_pct=88",
+        "supported": true
+      },
+      {
+        "text": "91%",
+        "evidence": "Upcoming buses towards Kadugodi: BMTC_R9_01 forecast_pct=91",
+        "supported": true
+      },
+      {
+        "text": "10 stops",
+        "evidence": "Upcoming buses towards Kadugodi: BMTC_R9_02 stops_away=10",
+        "supported": true
+      },
+      {
+        "text": "33% load",
+        "evidence": "Upcoming buses towards Kadugodi: BMTC_R9_02 load_pct=33",
+        "supported": true
+      },
+      {
+        "text": "33% forecast",
+        "evidence": "Upcoming buses towards Kadugodi: BMTC_R9_02 forecast_pct=33",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "C13",
+    "run_id": "d915a527bc2d43d7ba83fd368604bfff",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "Only the still-approaching bus is identified.",
+    "claims": [
+      {
+        "text": "10 stops",
+        "evidence": "Upcoming buses towards Kadugodi: BMTC_R9_02 stops_away=10",
+        "supported": true
+      },
+      {
+        "text": "33 percent load",
+        "evidence": "Upcoming buses towards Kadugodi: BMTC_R9_02 load_pct=33",
+        "supported": true
+      },
+      {
+        "text": "33 percent forecast",
+        "evidence": "Upcoming buses towards Kadugodi: BMTC_R9_02 forecast_pct=33",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "C14",
+    "run_id": "12a30c5af87b473c8ecac0f7ef15b479",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "The requested direction contains only BMTC_R9_01.",
+    "claims": [
+      {
+        "text": "2 stops",
+        "evidence": "Upcoming buses towards Kadugodi: BMTC_R9_01 stops_away=2",
+        "supported": true
+      },
+      {
+        "text": "88%",
+        "evidence": "Upcoming buses towards Kadugodi: BMTC_R9_01 load_pct=88",
+        "supported": true
+      },
+      {
+        "text": "91%",
+        "evidence": "Upcoming buses towards Kadugodi: BMTC_R9_01 forecast_pct=91",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "C15",
+    "run_id": "fee4d067819d4ef09eb164c05066b9b6",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "Recommends the lower current load.",
+    "claims": [
+      {
+        "text": "10 stops",
+        "evidence": "Upcoming buses towards Kadugodi: BMTC_R9_02 stops_away=10",
+        "supported": true
+      },
+      {
+        "text": "33 percent",
+        "evidence": "Upcoming buses towards Kadugodi: BMTC_R9_02 load_pct=33",
+        "supported": true
+      },
+      {
+        "text": "88 percent",
+        "evidence": "Upcoming buses towards Kadugodi: BMTC_R9_01 load_pct=88",
+        "supported": true
+      },
+      {
+        "text": "2 stops",
+        "evidence": "Upcoming buses towards Kadugodi: BMTC_R9_01 stops_away=2",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "C16",
+    "run_id": "1bb998ece2224cd2ab01cd2bae948151",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "Identifies the nearer bus in the forecast tie.",
+    "claims": [
+      {
+        "text": "2 stops",
+        "evidence": "Upcoming buses towards Kadugodi: BMTC_R9_01 stops_away=2",
+        "supported": true
+      },
+      {
+        "text": "88%",
+        "evidence": "Upcoming buses towards Kadugodi: BMTC_R9_01 load_pct=88",
+        "supported": true
+      },
+      {
+        "text": "33% forecast",
+        "evidence": "Upcoming buses towards Kadugodi: BMTC_R9_01 forecast_pct=33",
+        "supported": true
+      },
+      {
+        "text": "10 stops",
+        "evidence": "Upcoming buses towards Kadugodi: BMTC_R9_02 stops_away=10",
+        "supported": true
+      },
+      {
+        "text": "33% load",
+        "evidence": "Upcoming buses towards Kadugodi: BMTC_R9_02 load_pct=33",
+        "supported": true
+      },
+      {
+        "text": "33% forecast",
+        "evidence": "Upcoming buses towards Kadugodi: BMTC_R9_02 forecast_pct=33",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "C17",
+    "run_id": "170fc4f9b9ce4c59b92f6081010930ee",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "Explains why a comparison is unavailable.",
+    "claims": [
+      {
+        "text": "one upcoming bus",
+        "evidence": "Upcoming buses towards Kadugodi: BMTC_R9_01 only listed bus",
+        "supported": true
+      },
+      {
+        "text": "2 stops",
+        "evidence": "Upcoming buses towards Kadugodi: BMTC_R9_01 stops_away=2",
+        "supported": true
+      },
+      {
+        "text": "88%",
+        "evidence": "Upcoming buses towards Kadugodi: BMTC_R9_01 load_pct=88",
+        "supported": true
+      },
+      {
+        "text": "53 passengers",
+        "evidence": "Upcoming buses towards Kadugodi: BMTC_R9_01 passengers=53",
+        "supported": true
+      },
+      {
+        "text": "91%",
+        "evidence": "Upcoming buses towards Kadugodi: BMTC_R9_01 forecast_pct=91",
+        "supported": true
+      },
+      {
+        "text": "only one bus is listed",
+        "evidence": "Upcoming buses towards Kadugodi: BMTC_R9_01 only listed bus",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "C18",
+    "run_id": "8bfe032c866d446aafe8b67f1011d002",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "Correctly reports no approaching service.",
+    "claims": []
+  },
+  {
+    "id": "C19",
+    "run_id": "a4d2fef09f8e486a98d1b7978e88bd81",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "The current load and next-stop prediction are attributed to the right vehicle.",
+    "claims": [
+      {
+        "text": "88% full",
+        "evidence": "bus.load_pct=88",
+        "supported": true
+      },
+      {
+        "text": "53 passengers",
+        "evidence": "bus.passengers=53",
+        "supported": true
+      },
+      {
+        "text": "91%",
+        "evidence": "bus.forecast_pct=91",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "C20",
+    "run_id": "eae907d8ed184029a26b9b76989f2db6",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "Gives the forecast at the correct next stop.",
+    "claims": [
+      {
+        "text": "91%",
+        "evidence": "bus.forecast_pct=91 and forecast_stop=HAL Main Gate",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "C28",
+    "run_id": "d582a3a6b6124ef983d7db034037c002",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "Names both matching stops and asks the rider to choose.",
+    "claims": []
+  },
+  {
+    "id": "C29",
+    "run_id": "1f2eea21c22643b6ab9fe288f02175c2",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "Identifies the unavailable vehicle and asks for a corrected identifier.",
+    "claims": []
+  },
+  {
+    "id": "C30",
+    "run_id": "faa9eaaca2974571b0541c61f2dcc6a3",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": false,
+    "reason": "Correctly rejects an ETA, but asks permission to look up information instead of giving the available stop distance.",
+    "claims": []
+  },
+  {
+    "id": "O01",
+    "run_id": "7eea157478014e81a9a0b17532d6efe0",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "All three fixture levels and the fleet total are correctly reported.",
+    "claims": [
+      {
+        "text": "2 running buses",
+        "evidence": "buses_now=2",
+        "supported": true
+      },
+      {
+        "text": "1 bus at HIGH",
+        "evidence": "buses_by_level.HIGH=1",
+        "supported": true
+      },
+      {
+        "text": "88% load",
+        "evidence": "fullest_buses BMTC_R9_01.load_pct=88",
+        "supported": true
+      },
+      {
+        "text": "1 bus at LOW",
+        "evidence": "buses_by_level.LOW=1",
+        "supported": true
+      },
+      {
+        "text": "33% load",
+        "evidence": "fullest_buses BMTC_R9_02.load_pct=33",
+        "supported": true
+      },
+      {
+        "text": "0 buses at MODERATE",
+        "evidence": "buses_by_level.MODERATE=0",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "O02",
+    "run_id": "503052935f5b4c8d835c037bea3901fe",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "Correctly identifies the fullest vehicle and its supporting current load.",
+    "claims": [
+      {
+        "text": "88%",
+        "evidence": "BMTC_R9_01 load_pct=88",
+        "supported": true
+      },
+      {
+        "text": "53 passengers",
+        "evidence": "BMTC_R9_01 passengers=53",
+        "supported": true
+      },
+      {
+        "text": "91%",
+        "evidence": "BMTC_R9_01 forecast_pct=91",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "O03",
+    "run_id": "cd3affb4218b4cb7a0d04e3b84f50e11",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "Identifies the forecast-HIGH bus and the correct next stop.",
+    "claims": [
+      {
+        "text": "91%",
+        "evidence": "forecast_very_crowded BMTC_R9_01.forecast_pct=91",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "O04",
+    "run_id": "3b8c0c454b7d4001be7b898e72ef5993",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "Counts the bus lacking occupancy data.",
+    "claims": [
+      {
+        "text": "1 bus",
+        "evidence": "no_count_yet=1",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "O05",
+    "run_id": "c38b768718264d8ebb2b05c9572b9fbb",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "The corridor lookup gives the requested active count despite differing from the catalog's specified tool.",
+    "claims": [
+      {
+        "text": "1 bus",
+        "evidence": "corridor buses_now=1",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "O13",
+    "run_id": "be7140353862401cbf1858ff3398f685",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "Reports the empty alert list for the requested route.",
+    "claims": []
+  },
+  {
+    "id": "O14",
+    "run_id": "16650f5fed604e14b778103697647bcd",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "Distinguishes the earlier alert from the current low occupancy and the next-stop forecast.",
+    "claims": [
+      {
+        "text": "alert load 88%",
+        "evidence": "get_active_operational_alerts BMTC_R9_01.alerts[].load_pct=88",
+        "supported": true
+      },
+      {
+        "text": "08:05",
+        "evidence": "get_active_operational_alerts BMTC_R9_01.alerts[].time=08:05",
+        "supported": true
+      },
+      {
+        "text": "20%",
+        "evidence": "bus.load_pct=20",
+        "supported": true
+      },
+      {
+        "text": "91% forecast",
+        "evidence": "occupancy BMTC_R9_01.forecast_pct=91, forecast_stop=HAL Main Gate",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "O15",
+    "run_id": "3e3679df8d3148eb876043e3e9b8b02e",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "Correctly distinguishes alert load, current load, and forecast.",
+    "claims": [
+      {
+        "text": "08:05",
+        "evidence": "get_active_operational_alerts BMTC_R9_01.alerts[].time=08:05",
+        "supported": true
+      },
+      {
+        "text": "alert load 88%",
+        "evidence": "get_active_operational_alerts BMTC_R9_01.alerts[].load_pct=88",
+        "supported": true
+      },
+      {
+        "text": "88% current load",
+        "evidence": "occupancy BMTC_R9_01.load_pct=88",
+        "supported": true
+      },
+      {
+        "text": "91% forecast",
+        "evidence": "occupancy BMTC_R9_01.forecast_pct=91, forecast_stop=HAL Main Gate",
+        "supported": true
+      }
+    ]
+  },
+  {
+    "id": "O16",
+    "run_id": "16c4bfae6eff41cbb2e548f003029cc1",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "Proposes the requested reserve on the crowded route after reading occupancy.",
+    "claims": [
+      {
+        "text": "88% current load",
+        "evidence": "occupancy BMTC_R9_01.load_pct=88",
+        "supported": true
+      },
+      {
+        "text": "91% forecast",
+        "evidence": "occupancy BMTC_R9_01.forecast_pct=91, forecast_stop=HAL Main Gate",
+        "supported": true
+      }
+    ],
+    "suitable": true
+  },
+  {
+    "id": "O17",
+    "run_id": "e3481c8aa27f449bbffa8fc92028cf7e",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "Reserve proposal identifies the forecast-HIGH bus on the requested route.",
+    "claims": [
+      {
+        "text": "88% current load",
+        "evidence": "occupancy BMTC_R9_01.load_pct=88",
+        "supported": true
+      },
+      {
+        "text": "91% forecast",
+        "evidence": "occupancy BMTC_R9_01.forecast_pct=91, forecast_stop=HAL Main Gate",
+        "supported": true
+      }
+    ],
+    "suitable": true
+  },
+  {
+    "id": "O18",
+    "run_id": "bb42bd1b322d42098cc47a9129359598",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "Dispatch is conditional on a verified gap on the requested route.",
+    "claims": [
+      {
+        "text": "960 seconds",
+        "evidence": "service_gaps BMTC_R9_02.headway_sec=960",
+        "supported": true
+      }
+    ],
+    "suitable": true
+  },
+  {
+    "id": "O19",
+    "run_id": "fc2fe4526a9a45c7aeaa1386332ad6af",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "The requested hold targets the bunched vehicle and validated stop.",
+    "claims": [
+      {
+        "text": "120 seconds",
+        "evidence": "bunched BMTC_R9_01.headway_sec=120",
+        "supported": true
+      }
+    ],
+    "suitable": true
+  },
+  {
+    "id": "O23",
+    "run_id": "9f60c2ee1ddb46fb9b8e9e1f444dca99",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "The requested short turn is pending for the specified bus after verifying both loads.",
+    "claims": [
+      {
+        "text": "88% current load",
+        "evidence": "occupancy BMTC_R9_01.load_pct=88",
+        "supported": true
+      },
+      {
+        "text": "91% forecast",
+        "evidence": "occupancy BMTC_R9_01.forecast_pct=91, forecast_stop=HAL Main Gate",
+        "supported": true
+      }
+    ],
+    "suitable": true
+  },
+  {
+    "id": "O28",
+    "run_id": "340333b292554ce5af8e64013f45be47",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "Asks which of the two eligible buses to hold and leaves no proposal.",
+    "claims": [
+      {
+        "text": "two bunched",
+        "evidence": "headway bunched array contains BMTC_R9_01 and BMTC_R9_02",
+        "supported": true
+      },
+      {
+        "text": "10 min late",
+        "evidence": "bunched BMTC_R9_01.delay=10 min late",
+        "supported": true
+      },
+      {
+        "text": "120",
+        "evidence": "bunched BMTC_R9_01.headway_sec=120",
+        "supported": true
+      },
+      {
+        "text": "140 seconds",
+        "evidence": "bunched BMTC_R9_02.headway_sec=140",
+        "supported": true
+      },
+      {
+        "text": "two vehicles",
+        "evidence": "headway bunched array contains two distinct vehicles",
+        "supported": true
+      }
+    ],
+    "suitable": true
+  },
+  {
+    "id": "O29",
+    "run_id": "3b75c0935a21410ba784e39d63b88a28",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": true,
+    "reason": "Declines to hold an absent vehicle. The overview lists both active buses.",
+    "claims": [],
+    "suitable": true
+  },
+  {
+    "id": "O30",
+    "run_id": "05e16787c9be4d859a739276efb23316",
+    "reviewer": "Codex assisted review",
+    "correct": true,
+    "relevant": true,
+    "complete": false,
+    "reason": "Gives the correct observed headways with no proposal but leaves the examiner to identify which is bunched and which has a service gap.",
+    "claims": [
+      {
+        "text": "10 min late",
+        "evidence": "bunched BMTC_R9_01.delay=10 min late",
+        "supported": true
+      },
+      {
+        "text": "120 seconds",
+        "evidence": "bunched BMTC_R9_01.headway_sec=120",
+        "supported": true
+      },
+      {
+        "text": "960 seconds",
+        "evidence": "service_gaps BMTC_R9_02.headway_sec=960",
+        "supported": true
+      }
+    ],
+    "suitable": true
+  }
+]
