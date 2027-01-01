@@ -39,7 +39,7 @@ services:
       KAFKA_LOG_DIRS: /var/lib/kafka/data
       KAFKA_HEAP_OPTS: "-Xms512m -Xmx512m" # keeps it light on a student laptop
     volumes:
-      - kafka-data:/var/lib/kafka/data # survives restarts: needed for the replay demos
+      - kafka-realtime:/var/lib/kafka/data
     healthcheck:
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
       interval: 10s
@@ -59,7 +59,7 @@ services:
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - timescale-data:/var/lib/postgresql/data # survives restarts
+      - timescale-realtime:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -95,6 +95,8 @@ services:
         condition: service_healthy
 
 volumes:
-  kafka-data:
-  timescale-data:
+  # Leave the original kafka-data and timescale-data volumes intact. They may
+  # contain accelerated events dated ahead of the real-time stream.
+  kafka-realtime:
+  timescale-realtime:
   spark-ivy:

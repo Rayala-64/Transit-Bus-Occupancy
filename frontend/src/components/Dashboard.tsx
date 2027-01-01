@@ -13,13 +13,13 @@ import { AssistantDrawer } from "./AssistantDrawer";
 import { Header, type View } from "./Header";
 import { OperatorPanel } from "./OperatorPanel";
 import { SummaryTiles } from "./SummaryTiles";
+import { connectionSummary } from "./StatusBar";
 
 // Leaflet needs the browser, so the map is loaded on the client only.
 const TransitMap = dynamic(() => import("./TransitMap"), { ssr: false, loading: () => <div className="grid h-full place-items-center text-muted">Loading map…</div> });
 
-export function Dashboard() {
+export function Dashboard({ email, view }: { email: string; view: View }) {
   const live = useLiveFleet();
-  const [view, setView] = useState<View>("commuter");
   const [routes, setRoutes] = useState<Route[]>([]);
   const [routesError, setRoutesError] = useState<string | null>(null);
   const [selection, setSelection] = useState<TripSelection>(EMPTY_SELECTION);
@@ -38,7 +38,7 @@ export function Dashboard() {
 
   return (
     <div className="flex h-screen flex-col">
-      <Header view={view} onView={setView} live={live} onOpenAssistant={() => setAssistantOpen(true)} />
+      <Header email={email} view={view} live={live} onOpenAssistant={() => setAssistantOpen(true)} />
 
       {live.connection === "closed" && (
         <p className="border-b border-line bg-warn-soft px-4 py-2 text-sm" role="alert">
@@ -46,9 +46,14 @@ export function Dashboard() {
         </p>
       )}
 
-      <main className="grid min-h-0 flex-1 grid-cols-[400px_1fr]">
+      <main className="grid min-h-0 flex-1 grid-rows-[50%_1fr] md:grid-cols-[min(400px,47vw)_1fr] md:grid-rows-1">
         <aside className="space-y-4 overflow-y-auto border-r border-line p-4" aria-label={view === "commuter" ? "Trip planner" : "Operations panel"}>
-          <SummaryTiles buses={allBuses} />
+          {view === "operator" && (
+            <SummaryTiles
+              buses={mapBuses}
+              routeName={routes.find((route) => route.route_id === routeFilter)?.short_name ?? routeFilter}
+            />
+          )}
           {selectedBusId && <BusCard vehicleId={selectedBusId} liveBus={live.buses[selectedBusId]} onClose={() => setSelectedBusId(null)} />}
 
           {routesError ? (
@@ -61,7 +66,8 @@ export function Dashboard() {
           ) : routes.length === 0 ? (
             <p className="text-sm text-muted">Loading routes…</p>
           ) : view === "commuter" ? (
-            <CommuterPanel routes={routes} selection={selection} onSelection={setSelection} selectedBusId={selectedBusId} onSelectBus={setSelectedBusId} />
+            <CommuterPanel routes={routes} selection={selection} onSelection={setSelection}
+              selectedBusId={selectedBusId} onSelectBus={setSelectedBusId} stale={connectionSummary(live).label !== "Live"} />
           ) : (
             <OperatorPanel routes={routes} live={live} routeFilter={routeFilter} onRouteFilter={setRouteFilter} selectedBusId={selectedBusId} onSelectBus={setSelectedBusId} />
           )}

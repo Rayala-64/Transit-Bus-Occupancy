@@ -12,7 +12,7 @@ CORE RESPONSIBILITIES:
 4. Coordinate bus movement and event generation.
 5. Inject simulated duplicate and late events when enabled.
 6. Send generated events to a configurable event sink.
-7. Support pause, resume, reset, stop and simulation speed control.
+7. Support pause, resume, reset and stop.
 
 EVENT EXECUTION FLOW:
 Simulation Tick -> Every bus performs its movement step 
@@ -36,9 +36,8 @@ Interactive commands are received through a thread-safe queue.
 Commands are applied between simulation ticks, preventing a command
 from interrupting an ongoing tick.
 
-SIMULATION SPEED:
-The speed multiplier controls only the real-time waiting interval
-between ticks. The simulated time increment remains unchanged.
+Live ticks track the device clock. Fixed dates and configurable pacing
+are reserved for offline fixtures.
 
 DEPENDENCIES:
 - simulator.event_generator
@@ -66,6 +65,7 @@ from __future__ import annotations
 import argparse
 import logging
 import queue
+import secrets
 import sys
 import threading
 import time
@@ -74,6 +74,7 @@ from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
 
+from simulator.clock import BENGALURU
 from simulator.event_generator import Clock, DefectInjector, Event, EventGenerator, wall_clock
 from simulator.models.config import SimConfig, load_config
 from simulator.passenger_sim import PassengerSimulator
@@ -133,6 +134,7 @@ class SimulationController:
         self._pace = pace
         self._clock = clock
         self._sleep = sleep
+        self._live = pace and sim_date is None
         self._date = sim_date or date.today()
         self._multiplier = config.simulation.speed_multiplier
         self._tick_delta = timedelta(seconds=config.simulation.tick_seconds)
@@ -150,6 +152,8 @@ class SimulationController:
         self.injector: DefectInjector
 
     def _start_time(self) -> datetime:
+        if self._live:
+            return self._clock().astimezone(BENGALURU).replace(microsecond=0)
         return datetime.combine(self._date, self._config.simulation.start_time, UTC)
 
     # --- Commands (safe to call from another thread) ---
@@ -167,6 +171,8 @@ class SimulationController:
         self._commands.put(("reset", None))
 
     def set_speed(self, multiplier: int) -> None:
+        if self._live and multiplier != 1:
+            raise ValueError("Live service runs at 1× only")
         if multiplier not in ALLOWED_SPEEDS:
             raise ValueError(f"speed must be one of {ALLOWED_SPEEDS}, got {multiplier}")
         self._commands.put(("speed", multiplier))
@@ -204,7 +210,9 @@ class SimulationController:
         seed = config.simulation.seed
         self.sim_time = self._start_time()
         self.ticks = 0
-        self._generator = EventGenerator(seed, config.fleet.total_capacity, self._clock)
+        # Spark deduplicates by event ID. A reset/restart must not reuse IDs.
+        event_seed = secrets.randbits(64) if self._live else seed
+        self._generator = EventGenerator(event_seed, config.fleet.total_capacity, self._clock)
         self.injector = DefectInjector(config.defects, seed, self._clock)
 
         self._fleet = start_fleet(config, self._routes, self._passengers, self.sim_time)
@@ -223,6 +231,15 @@ class SimulationController:
         5. Advance simulated time and increment the tick counter.
 
         This is the core repeated execution unit of the simulator."""
+
+        if self._live:
+            # Skip time spent paused/asleep without emitting a burst of old
+            # ticks or treating the pause as a traffic delay.
+            now = self._start_time()
+            if now != self.sim_time:
+                for bus in self._fleet:
+                    bus.shift_schedule(now - self.sim_time)
+                self.sim_time = now
 
         events: list[Event] = []
         for bus in self._fleet:
@@ -262,7 +279,10 @@ class SimulationController:
                 self._prepare()  # a paused simulation stays paused after a reset
 
     def _wait_for_next_tick(self, started: float) -> None:
-        if self._pace:
+        if self._live:
+            remaining = (self.sim_time - self._clock()).total_seconds()
+            self._sleep(max(0.0, min(remaining, self._tick_delta.total_seconds())))
+        elif self._pace:
             interval = self._config.simulation.tick_seconds / self._multiplier
             self._sleep(max(0.0, interval - (time.monotonic() - started)))
 
@@ -274,7 +294,7 @@ def console_sink(event: Event) -> None:
 
 
 def _read_commands(controller: SimulationController) -> None:
-    print("Commands: pause | resume | reset | speed 1/5/10 | stop", file=sys.stderr)
+    print("Commands: pause | resume | reset | stop", file=sys.stderr)
     for line in sys.stdin:
         parts = line.split()
         if not parts:
@@ -283,11 +303,6 @@ def _read_commands(controller: SimulationController) -> None:
             getattr(controller, parts[0])()
             if parts[0] == "stop":
                 return
-        elif parts[0] == "speed" and len(parts) == 2 and parts[1].isdigit():
-            try:
-                controller.set_speed(int(parts[1]))
-            except ValueError as error:
-                print(error, file=sys.stderr)
         else:
             print(f"Unknown command: {line.strip()}", file=sys.stderr)
     controller.stop()  # input ended
@@ -300,11 +315,13 @@ def main(argv: list[str] | None = None) -> int:
     where.add_argument("--dry-run", action="store_true", help="print events to the console")
     where.add_argument("--publish", action="store_true", help="send events to Kafka (docker compose up -d first)")
     parser.add_argument("--kafka-config", type=Path, default=DEFAULT_KAFKA_CONFIG)
-    parser.add_argument("--hours", type=float, help="simulated hours to run (default: until stopped)")
-    parser.add_argument("--no-wait", action="store_true", help="run as fast as possible")
+    parser.add_argument("--hours", type=float, help="hours to run (default: until stopped)")
+    parser.add_argument("--no-wait", action="store_true", help="offline dry-run fixtures only")
     parser.add_argument("--interactive", action="store_true", help="read commands from the keyboard")
     parser.add_argument("--defects", action="store_true", help="turn on duplicate / late event injection")
     args = parser.parse_args(argv)
+    if args.publish and args.no_wait:
+        parser.error("Live publishing requires real-time pacing. Use --no-wait only with --dry-run.")
 
     sys.stdout.reconfigure(encoding="utf-8")
     logging.basicConfig(level=logging.INFO, stream=sys.stderr, format="%(levelname)s %(message)s")

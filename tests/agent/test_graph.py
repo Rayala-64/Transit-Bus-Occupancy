@@ -72,6 +72,19 @@ def test_commuter_question_calls_the_tool_then_answers_with_numbers_from_the_too
     assert "BMTC_R9_02" in text_of(state["messages"][-1].content)
 
 
+@pytest.mark.parametrize("wait,flagged", [(6, []), (10, ["10 minutes"])])
+def test_wait_must_match_eta_even_when_the_delay_matches(database, catalog, db, stops, wait, flagged):
+    from tests.agent.evaluation.fixtures import seed_snapshot
+
+    seed_snapshot(db, stops, "eta")
+    _, graph = make(database, catalog, [
+        call("compare_upcoming_buses_at_stop", route="V-335E", stop=stop20(catalog)),
+        say(f"BMTC_R9_01 boards in about {wait} minutes. It is 10 min late.")])
+    state = run(graph, "When can I board at Helicopter Division on V-335E?", role="commuter")
+    assert state["tool_traces"][0]["output"]["directions"][0]["buses"][0]["eta_minutes"] == 6
+    assert state["ungrounded_numbers"] == flagged
+
+
 def test_a_number_the_model_made_up_is_flagged(database, catalog, db, stops):
     seed_bus(db, stops, "BMTC_R9_01", 18, 53, forecast=91.0)
     _, graph = make(database, catalog, [

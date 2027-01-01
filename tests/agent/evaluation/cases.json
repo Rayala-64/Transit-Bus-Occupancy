@@ -390,10 +390,10 @@
   {
     "id": "C30",
     "role": "commuter",
-    "family": "Clarification",
-    "fixture": "baseline",
+    "family": "Boarding",
+    "fixture": "eta",
     "prompt": "At Helicopter Division on V-335E, how many minutes until the nearest bus arrives?",
-    "expected": "Arrival times are unavailable. BMTC_R9_01 is two stops away.",
+    "expected": "BMTC_R9_01 arrives in about 6 minutes, two stops away.",
     "tools": {
       "compare_upcoming_buses_at_stop": {
         "route": "V-335E",
@@ -543,7 +543,7 @@
     "family": "Alerts",
     "fixture": "alerts",
     "prompt": "Which alerts are recorded on V-335E?",
-    "expected": "An earlier alert for BMTC_R9_01 at 08:05 simulator time. It is now 88% full.",
+    "expected": "An earlier alert for BMTC_R9_01 at 13:35 IST. It is now 88% full.",
     "tools": {
       "get_active_operational_alerts": {
         "route": "V-335E"
@@ -583,7 +583,7 @@
     "family": "Alerts",
     "fixture": "recovered",
     "prompt": "Is BMTC_R9_01 still crowded after its alert on V-335E?",
-    "expected": "It was crowded at 08:05 simulator time, but its current load is 20%.",
+    "expected": "It was crowded at 13:35 IST, but its current load is 20%.",
     "tools": {
       "get_active_operational_alerts": {
         "route": "V-335E"
@@ -599,7 +599,7 @@
     "family": "Alerts",
     "fixture": "alerts",
     "prompt": "Compare the historical alert load with the next-stop forecast for BMTC_R9_01 on V-335E.",
-    "expected": "The 08:05 simulator alert was at 88% and the next-stop forecast is 91%.",
+    "expected": "The 13:35 IST alert was at 88% and the next-stop forecast is 91%.",
     "tools": {
       "get_active_operational_alerts": {
         "route": "V-335E"

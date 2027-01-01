@@ -15,6 +15,86 @@
 
 :root {
   color-scheme: dark;
+  --chart-cyan: #22d3ee;
+  --chart-amber: #fbbf24;
+  --chart-pink: #f472b6;
+  --summary-low: #4ade80;
+  --summary-high: #f87171;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-bg: #f2f5fb;
+  --color-surface: #ffffff;
+  --color-line: #d5ddec;
+  --color-ink: #18253c;
+  --color-muted: #50617e;
+  --color-accent: #593cc2;
+  --color-accent-soft: #eeeaff;
+  --color-warn-soft: #fff1cf;
+  --color-cyan-300: #087b92;
+  --color-cyan-100: #025d72;
+  --color-amber-100: #85440e;
+  --chart-cyan: #087b92;
+  --chart-amber: #a75a08;
+  --chart-pink: #ac2671;
+  --summary-low: #08774b;
+  --summary-high: #ba2634;
+}
+
+:root[data-theme="light"] .sun,
+:root:not([data-theme="light"]) .moon {
+  display: none;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+.city-panel {
+  background: radial-gradient(ellipse at 92% 74%, #395695, transparent 57%),
+    linear-gradient(150deg, #0c1733, #172958 65%, #223e79);
+}
+@media (min-width: 64rem) {
+  .city-panel {
+    padding-bottom: 0;
+  }
+  .city-panel > svg {
+    max-height: 47vh;
+    align-self: center;
+  }
+}
+.credentials label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+.credentials input:not([type="hidden"]),
+.credentials select {
+  width: 100%;
+  height: 3rem;
+  padding-left: 0.9rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.55rem;
+  background: var(--color-bg);
+}
+.credentials input::placeholder {
+  color: var(--color-muted);
+}
+.credentials button[type="submit"] {
+  background: #6546d2;
+}
+:root[data-theme="light"] body {
+  background-image: none;
+}
+:root[data-theme="light"] header h1 {
+  background: none;
+  color: #333083;
+}
+:root[data-theme="light"] section.bg-surface,
+:root[data-theme="light"] .tile {
+  box-shadow: 0 3px 12px #283b6e0a;
 }
 
 html,
@@ -125,7 +205,7 @@ section.bg-surface,
 body .leaflet-container {
   background: var(--color-bg);
 }
-.leaflet-tile-pane {
+:root[data-theme="dark"] .leaflet-tile-pane {
   filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9) saturate(0.6);
 }
 body .leaflet-tooltip,

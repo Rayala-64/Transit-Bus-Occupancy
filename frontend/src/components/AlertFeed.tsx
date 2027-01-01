@@ -1,10 +1,6 @@
 import { busLabel } from "@/lib/crowding";
+import { localTime } from "@/lib/localTime";
 import type { Alert } from "@/types/transit";
-
-/** "2026-11-09T08:12:05Z" -> "08:12". Times in this system are the simulator's clock, not the computer's. */
-export function simClock(iso: string): string {
-  return iso.length >= 16 ? iso.slice(11, 16) : iso;
-}
 
 export function alertSentence(alert: Alert): string {
   const where = alert.stop_name ?? alert.stop_id;
@@ -36,8 +32,8 @@ export function AlertFeed({ alerts, onSelectBus, selectedBusId }: { alerts: Aler
                   </span>
                   <span className="block text-muted">{alertSentence(alert)}</span>
                 </span>
-                <span className="ml-auto shrink-0 text-xs text-muted" title="Simulator clock">
-                  {simClock(alert.created_at)}
+                <span className="ml-auto shrink-0 text-xs text-muted" title="Alert time (local)">
+                  {localTime(alert.created_at)}
                 </span>
               </button>
             </li>

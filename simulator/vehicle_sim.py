@@ -203,6 +203,12 @@ class Bus:
     def status(self) -> VehicleStatus | None:
         return self._status
 
+    def shift_schedule(self, gap: timedelta) -> None:
+        """Preserve the remaining dwell, layover and travel delay across pauses."""
+        self._first_departure += gap
+        self._wait_until += gap
+        self._leg_departure += gap
+
     def step(self, now: datetime) -> TickResult | None:
         """Advance to the simulated time `now`. Returns None before the first departure."""
         in_service, visit = self.advance(now)

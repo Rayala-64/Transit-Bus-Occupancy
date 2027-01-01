@@ -14,7 +14,9 @@ from typing import Any
 
 from backend import queries
 from backend.db import Database
+from backend.eta import boarding_options
 from backend.schemas import BusOut, DirectionOut, RouteOut, StopOut
+from simulator.clock import BENGALURU
 
 ACTION_TYPES = ("DISPATCH_RESERVE_BUS", "HOLD_AT_STOP_FOR_HEADWAY", "SHORT_TURN_BUS")
 LEVEL_WORDS = {"LOW": "seats available", "MODERATE": "getting full", "HIGH": "very crowded"}
@@ -65,6 +67,9 @@ def resolve_stop(route: RouteOut, text: str) -> Match:
     exact = [n for n in names if norm(n) == query]
     if exact:
         return Match(item=exact[0])
+    platforms = [n for n in names if norm(n.split(" - Platform ")[0]) == query]
+    if len(platforms) == 1:
+        return Match(item=platforms[0])
     partial = [n for n in names if query in norm(n)]
     if len(partial) == 1:
         return Match(item=partial[0])
@@ -192,8 +197,7 @@ def route_corridor_info(db: Database, catalog: list[RouteOut], route_text: str, 
 
 
 def upcoming_buses_at_stop(db: Database, catalog: list[RouteOut], route_text: str, stop_text: str, count: int = 3) -> dict[str, Any]:
-    """The buses still to reach a stop (nearest first), with how full each is and the forecast for its next stop.
-    No arrival times exist in the data, so distance is given as a number of stops."""
+    """Return the same boarding options and estimated waits as the trip API."""
     route, problem = route_problem(catalog, route_text)
     if problem:
         return problem
@@ -201,26 +205,31 @@ def upcoming_buses_at_stop(db: Database, catalog: list[RouteOut], route_text: st
     stop_name, problem = stop_problem(route, stop_text)
     if problem:
         return problem
-    buses = live_buses(db, route)
+    snapshot = queries.boarding_snapshot(db, route.route_id)
     result: list[dict[str, Any]] = []
     for direction in route.directions:
-        stop = next((s for s in direction.stops if s.name == stop_name), None)
+        # The last stop is for alighting. Its return service boards in the other direction.
+        stop = next((s for s in direction.stops[:-1] if s.name == stop_name), None)
         if stop is None:
             continue
-        coming = []
-        for bus in buses:
-            if bus.direction_id != direction.direction_id:
-                continue
-            away = stop.sequence - bus.stop_sequence
-            if away > 0 or (away == 0 and bus.vehicle_status == "AT_STOP"):
-                coming.append((away, bus))
-        coming.sort(key=lambda pair: pair[0])
-        listed = [bus_summary(bus, route, stops_away=away) for away, bus in coming[: max(1, min(count, 5))]]
+        options = boarding_options(route, direction, stop, *snapshot, max(1, min(count, 5))) if snapshot else []
+        listed = []
+        for option in options:
+            bus = option.bus
+            if option.boarding_status == "turnaround":
+                # The incoming load belongs to a different trip.
+                summary = {"vehicle_id": bus.vehicle_id, "heading_to": direction.headsign,
+                           "load_pct": None, "forecast_pct": None, "load_text": "Outbound crowding unknown"}
+            else:
+                summary = bus_summary(bus, route)
+            summary.update(stops_away=option.stops_away, eta_minutes=option.eta_minutes,
+                           boarding_status=option.boarding_status)
+            listed.append(summary)
         result.append({"heading_to": direction.headsign, "stop_number_in_route": stop.sequence, "buses": listed, "least_crowded": least_crowded(listed)})
     if not result:
-        return failure(f"{stop_name} is not on a monitored direction of {route.short_name}.")
+        return failure(f"{stop_name} is an alighting stop. Please specify the outbound boarding stop.")
     return {"ok": True, "route": route.short_name, "stop": stop_name, "directions": result,
-            "note": "Distances are in stops. Arrival times are not available."}
+            "note": "eta_minutes estimates minutes until boarding, including any terminal break."}
 
 
 def least_crowded(buses: list[dict[str, Any]]) -> dict[str, Any] | None:
@@ -299,9 +308,9 @@ def active_alerts(db: Database, catalog: list[RouteOut], route_text: str | None 
     return {
         "ok": True, "count": len(alerts), "route": route_text or "all routes",
         "alerts": [{"vehicle_id": a.vehicle_id, "route": a.route_name, "stop": a.stop_name or a.stop_id, "kind": a.alert_type,
-                    "load_pct": pct(a.occupancy_pct), "forecast_pct": pct(a.predicted_occupancy_pct), "time": a.created_at.strftime("%H:%M"),
+                    "load_pct": pct(a.occupancy_pct), "forecast_pct": pct(a.predicted_occupancy_pct), "time": a.created_at.astimezone(BENGALURU).strftime("%H:%M"),
                     "message": a.message} for a in alerts],
-        "note": "Times are the simulator's clock.",
+        "note": "Alert times are in Bengaluru local time (IST).",
     }
 
 

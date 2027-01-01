@@ -3,7 +3,7 @@
 import { api } from "@/lib/api";
 import { isComplete, type TripSelection } from "@/lib/selection";
 import { usePolling } from "@/lib/usePolling";
-import type { Route } from "@/types/transit";
+import type { ApproachingBus, Route } from "@/types/transit";
 import { BusRow } from "./BusRow";
 import { TripPicker } from "./TripPicker";
 
@@ -13,15 +13,23 @@ interface Props {
   onSelection: (selection: TripSelection) => void;
   selectedBusId: string | null;
   onSelectBus: (vehicleId: string) => void;
+  stale?: boolean;
+}
+
+function boardingText(option: ApproachingBus, stale: boolean) {
+  if (stale) return "ETA unavailable";
+  if (option.boarding_status === "boarding") return "Boarding now";
+  if (option.eta_minutes == null) return "ETA unavailable";
+  return `Boards in ~${option.eta_minutes} min`;
 }
 
 /** The commuter's side panel: pick a trip, then see the buses you can catch and the ones already ahead of you. */
-export function CommuterPanel({ routes, selection, onSelection, selectedBusId, onSelectBus }: Props) {
+export function CommuterPanel({ routes, selection, onSelection, selectedBusId, onSelectBus, stale = false }: Props) {
   const complete = isComplete(selection);
   const key = complete ? `${selection.routeId}|${selection.directionId}|${selection.fromSeq}|${selection.toSeq}` : null;
   const trip = usePolling(
     () => (complete ? api.trip(selection.routeId, selection.directionId, selection.fromSeq, selection.toSeq) : Promise.reject(new Error("incomplete"))),
-    3000,
+    5000, // Match the live telemetry interval.
     key,
   );
 
@@ -44,19 +52,32 @@ export function CommuterPanel({ routes, selection, onSelection, selectedBusId, o
             <h2 className="text-base font-semibold">
               Coming to {trip.data.from_stop.name} <span className="font-normal text-muted">({trip.data.approaching.length})</span>
             </h2>
-            <p className="text-sm text-muted">These buses have not reached your stop yet, so you can catch them. Nearest first.</p>
+            <p className="text-sm text-muted">
+              {selection.fromSeq === 1
+                ? "Waits include the terminal break. Crowding appears when boarding starts."
+                : "Wait times are estimates. Crowding shows the latest count and next-stop forecast."}
+            </p>
             {trip.data.approaching.length === 0 ? (
               <p className="text-sm text-muted">No bus is approaching right now.</p>
             ) : (
-              trip.data.approaching.map(({ bus, stops_away }) => (
-                <BusRow
-                  key={bus.vehicle_id}
-                  bus={bus}
-                  selected={bus.vehicle_id === selectedBusId}
-                  onSelect={onSelectBus}
-                  note={`${stops_away} ${stops_away === 1 ? "stop" : "stops"} before you, at ${bus.current_stop_name ?? bus.current_stop_id}`}
-                />
-              ))
+              trip.data.approaching.map((option) => {
+                const { bus, stops_away, boarding_status } = option;
+                const turning = boarding_status === "turnaround";
+                const distance = `${stops_away} ${stops_away === 1 ? "stop" : "stops"} away`;
+                const location = bus.current_stop_name ?? bus.current_stop_id;
+                const atStop = turning ? "At terminal" : location;
+                return (
+                  <BusRow
+                    key={bus.vehicle_id}
+                    bus={bus}
+                    selected={bus.vehicle_id === selectedBusId}
+                    onSelect={onSelectBus}
+                    boarding={boardingText(option, stale || Boolean(trip.error))}
+                    turnaround={turning}
+                    note={stops_away === 0 ? atStop : `${distance} · ${location}`}
+                  />
+                );
+              })
             )}
           </section>
 
@@ -72,7 +93,6 @@ export function CommuterPanel({ routes, selection, onSelection, selectedBusId, o
             ) : (
               trip.data.buses_on_leg.map((bus) => <BusRow key={bus.vehicle_id} bus={bus} selected={bus.vehicle_id === selectedBusId} onSelect={onSelectBus} />)
             )}
-            <p className="text-xs text-muted">Positions and how full each bus is. Arrival times are not available yet.</p>
           </section>
         </>
       )}

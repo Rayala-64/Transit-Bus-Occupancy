@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import { makeAlert, makeBus, STATUS } from "@/test/fixtures";
 import { initialLiveState, type LiveState } from "@/store/liveFleet";
-import { alertSentence, simClock } from "./AlertFeed";
+import { alertSentence } from "./AlertFeed";
+import { localTime } from "@/lib/localTime";
 import { LevelPill } from "./LevelPill";
 import { sortByLoad } from "./FleetList";
 import { connectionSummary } from "./StatusBar";
@@ -36,10 +37,13 @@ describe("fleet list order", () => {
 });
 
 describe("alert wording", () => {
-  it("states where and how full, and shows the simulator clock", () => {
+  it("states where and how full, and shows the alert in local time", () => {
     expect(alertSentence(makeAlert("x", { occupancy_pct: 88.3, stop_name: "Domlur" }))).toBe("88% full at Domlur");
     expect(alertSentence(makeAlert("x", { alert_type: "PREDICTED_OVERCROWDING", predicted_occupancy_pct: 91, stop_name: "Domlur" }))).toBe("Forecast to be 91% full after Domlur");
-    expect(simClock("2026-11-09T08:12:05Z")).toBe("08:12");
+    const midnight = new Date(2026, 10, 9, 0, 7, 5);
+    expect(localTime(midnight.toISOString())).toBe("00:07");
+    expect(localTime("2026-11-09T13:42:05+05:30")).toBe(localTime("2026-11-09T08:12:05Z"));
+    expect(localTime("invalid")).toBe("—");
   });
 });
 

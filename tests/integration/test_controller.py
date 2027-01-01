@@ -12,7 +12,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
-from simulator.controller import ControllerState, SimulationController
+from simulator.controller import ControllerState, SimulationController, main
 from simulator.models.config import load_config
 from simulator.models.events import PassengerFlowEvent, VehicleTelemetryEvent
 
@@ -199,6 +199,49 @@ def test_set_speed_changes_the_wait_during_a_run(config):
 def test_set_speed_rejects_unsupported_values(config):
     with pytest.raises(ValueError):
         make_controller(config, lambda e: None).set_speed(3)
+
+
+def test_live_clock_resumes_at_device_time_and_reset_has_unique_ids(config):
+    now = datetime(2027, 1, 1, 7, 11, 0, 400000, tzinfo=UTC)
+    events, waits = [], []
+
+    def sleep(seconds):
+        nonlocal now
+        waits.append(seconds)
+        now += timedelta(seconds=seconds)
+        if len(waits) == 1:
+            controller.pause()
+            now += timedelta(minutes=10)
+            controller.resume()
+        elif len(waits) == 2:
+            controller.reset()
+        else:
+            controller.stop()
+
+    controller = SimulationController(config, events.append, clock=lambda: now, sleep=sleep)
+    with pytest.raises(ValueError, match="1×"):
+        controller.set_speed(10)
+    controller.start(4)
+    assert waits == pytest.approx([4.6, 5, 5])
+    assert len({event.event_id for event in events}) == len(events)
+    assert {event.event_timestamp.strftime("%H:%M:%S%z") for event in events} == {
+        "07:11:00+0000", "07:21:05+0000", "07:21:10+0000",
+    }
+    assert controller.sim_time.strftime("%H:%M") == "12:51"
+
+
+@pytest.mark.parametrize("utc_hour, local_hour, peak", [(3, 8, True), (6, 11, False), (12, 17, True)])
+def test_live_peak_periods_use_bengaluru_time(config, utc_hour, local_hour, peak):
+    utc = WALL.replace(hour=utc_hour)
+    controller = SimulationController(config, lambda event: None, clock=lambda: utc)
+    assert controller.sim_time.hour == local_hour
+    assert controller._passengers.is_peak(controller.sim_time.time()) is peak
+
+
+def test_publishing_cannot_run_ahead_of_device():
+    with pytest.raises(SystemExit) as error:
+        main(["--publish", "--no-wait"])
+    assert error.value.code == 2
 
 
 def test_speed_does_not_change_the_events(config):

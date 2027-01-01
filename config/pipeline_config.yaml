@@ -20,8 +20,9 @@ spark:
   max_offsets_per_trigger: 5000 # caps one micro-batch, so a big backlog is worked off in pieces
   starting_offsets: earliest # first run only; after that the checkpoint decides (amendment C10)
   shuffle_partitions: 3 # Spark's default of 200 is far too many for 30 buses
-  checkpoint_dir: checkpoints # one sub-folder per query (amendment C8)
-  quarantine_dir: data/quarantine/invalid_events
+  # Offsets and watermarks belong to the matching real-time Kafka volume.
+  checkpoint_dir: checkpoints/realtime
+  quarantine_dir: data/quarantine/realtime
 
 # Crowding labels (Phase 3 PRD D4): LOW below moderate_from_pct, MODERATE from there up to high_from_pct,
 # HIGH from high_from_pct. high_from_pct is also the overcrowding-alert threshold.

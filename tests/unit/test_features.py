@@ -18,6 +18,7 @@ from ml.features import (
     load_leg_lengths,
     training_examples,
 )
+from simulator.clock import BENGALURU
 from simulator.models.events import PassengerFlowEvent
 
 T0 = datetime(2026, 11, 9, 8, 0, tzinfo=UTC)
@@ -59,6 +60,14 @@ def test_vector_follows_feature_columns_and_missing_headway_is_nan():
 
 def test_hour_of_day_comes_from_the_event_time():
     assert rows_for([visit(minute=14 * 60 + 5)])[0].hour_of_day == 22
+
+
+def test_live_features_use_service_hour_without_changing_utc_event_time():
+    state = FeatureState(LEGS, service_timezone=BENGALURU)
+    event = visit(minute=10 * 60 + 35)  # 18:35 UTC, 00:05 IST next day
+    row = state.observe(event)
+    assert row.hour_of_day == 0
+    assert row.event_timestamp == event.event_timestamp
 
 
 # --- predictable: the bus empties at the last stop, so s+1 must not be the last stop (C3) ---

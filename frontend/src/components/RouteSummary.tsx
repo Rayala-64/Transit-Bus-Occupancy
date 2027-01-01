@@ -4,13 +4,13 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 
 import { api } from "@/lib/api";
 import { usePolling } from "@/lib/usePolling";
-import { simClock } from "./AlertFeed";
+import { localTime } from "@/lib/localTime";
 
 /** Five-minute summaries of one route: how full its buses were on average, and how many people got on and off. */
 export function RouteSummary({ routeId, routeName }: { routeId: string; routeName: string }) {
   const analytics = usePolling(() => api.analytics(routeId, 12), 10_000, routeId);
   const windows = analytics.data?.windows ?? [];
-  const rows = windows.map((w) => ({ time: simClock(w.window_start), load: Math.round(w.avg_occupancy_pct), on: w.total_boardings, off: w.total_alightings }));
+  const rows = windows.map((w) => ({ time: localTime(w.window_start), load: Math.round(w.avg_occupancy_pct), on: w.total_boardings, off: w.total_alightings }));
   const boardings = windows.reduce((sum, w) => sum + w.total_boardings, 0);
   const alightings = windows.reduce((sum, w) => sum + w.total_alightings, 0);
 
@@ -27,7 +27,7 @@ export function RouteSummary({ routeId, routeName }: { routeId: string; routeNam
           <div className="h-40">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={rows} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
-                <CartesianGrid stroke="#28324d" vertical={false} />
+                <CartesianGrid stroke="var(--color-line)" vertical={false} />
                 <XAxis dataKey="time" tick={{ fontSize: 11 }} />
                 <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} unit="%" />
                 <Tooltip formatter={(value, name) => (name === "load" ? [`${value}%`, "Average load"] : [value, String(name)])} />
@@ -35,7 +35,7 @@ export function RouteSummary({ routeId, routeName }: { routeId: string; routeNam
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <p className="text-xs text-muted">Average load of the route&apos;s buses per 5 minutes (simulator clock).</p>
+          <p className="text-xs text-muted">Average load of the route&apos;s buses in 5-minute intervals (local time).</p>
         </>
       )}
     </section>

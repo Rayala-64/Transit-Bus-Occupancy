@@ -1,6 +1,6 @@
 """All SQL the API runs, in one place. Phase 5's agent tools will import these same functions.
 
-Every statement only reads. Times in the database are the simulator's clock, so nothing here uses now().
+Every statement only reads. Queries use stored event times so historical fixtures remain repeatable.
 """
 
 from __future__ import annotations
@@ -9,8 +9,9 @@ from collections import defaultdict
 from datetime import datetime
 
 from backend.db import Database
+from backend.eta import LAYOVER, MAX_AGE, boarding_options
 from backend.schemas import (
-    AlertOut, ApproachingBus, BusOut, DirectionOut, LegStopsOut, OccupancyPoint, PredictionPoint, RouteAnalyticsOut,
+    AlertOut, BusOut, DirectionOut, LegStopsOut, OccupancyPoint, PredictionPoint, RouteAnalyticsOut,
     RouteOut, StopOut, StopRefOut, TripOut, VehicleDetailOut, WindowPoint,
 )
 
@@ -105,8 +106,8 @@ FROM tel
 LEFT JOIN gtfs_routes r ON r.route_id = tel.route_id
 LEFT JOIN gtfs_stops cs ON cs.stop_id = tel.current_stop_id
 LEFT JOIN gtfs_stops ns ON ns.stop_id = tel.next_stop_id
-LEFT JOIN occ ON occ.vehicle_id = tel.vehicle_id
-LEFT JOIN pred ON pred.vehicle_id = tel.vehicle_id AND pred.current_stop_id = occ.stop_id  -- only a forecast made at the bus's latest stop
+LEFT JOIN occ ON occ.vehicle_id = tel.vehicle_id AND occ.direction_id = tel.direction_id
+LEFT JOIN pred ON pred.vehicle_id = tel.vehicle_id AND pred.direction_id = tel.direction_id AND pred.current_stop_id = occ.stop_id
 LEFT JOIN gtfs_stops ps ON ps.stop_id = pred.predicted_next_stop_id
 LEFT JOIN LATERAL (
     SELECT total_capacity FROM passenger_flow p WHERE p.vehicle_id = tel.vehicle_id ORDER BY p.event_timestamp DESC LIMIT 1
@@ -184,11 +185,39 @@ class TripError(ValueError):
         self.status = status
 
 
+STOP_TIMES_SQL = """
+    SELECT vehicle_id, direction_id, current_stop_id, vehicle_status, MIN(event_timestamp) AS since
+    FROM vehicle_telemetry
+    WHERE route_id = %(route)s AND vehicle_status IN ('AT_STOP', 'COMPLETED')
+      AND event_timestamp BETWEEN %(latest)s - %(window)s * INTERVAL '1 second' AND %(latest)s
+    GROUP BY vehicle_id, direction_id, current_stop_id, vehicle_status
+"""
+
+
+def boarding_snapshot(db: Database, route_id: str) -> tuple[list[BusOut], datetime, dict[str, float]] | None:
+    """Recover elapsed dwell and layover from recent event timestamps."""
+    buses = fleet_snapshot(db, route_id)
+    if not buses:
+        return None
+    latest = latest_event_time(db) or max(bus.telemetry_time for bus in buses)
+    stopped = {bus.vehicle_id: bus for bus in buses if bus.vehicle_status in ("AT_STOP", "COMPLETED")}
+    elapsed = {}
+    if stopped:
+        params = {"route": route_id, "latest": latest, "window": LAYOVER + MAX_AGE}
+        for row in db.fetch_all(STOP_TIMES_SQL, params):
+            bus = stopped.get(row["vehicle_id"])
+            if bus and (bus.direction_id, bus.current_stop_id, bus.vehicle_status) == (
+                row["direction_id"], row["current_stop_id"], row["vehicle_status"]
+            ):
+                elapsed[bus.vehicle_id] = (bus.telemetry_time - row["since"]).total_seconds()
+    return buses, latest, elapsed
+
+
 def plan_trip(
     db: Database, catalog: list[RouteOut], route_id: str, direction_id: int, from_seq: int, to_seq: int,
     approaching_count: int = 3,
 ) -> TripOut:
-    """Which buses are on the chosen stretch right now, and which are coming. Gives positions and loads, no arrival times."""
+    """Separate catchable buses from those that already left the boarding stop."""
     route = next((r for r in catalog if r.route_id == route_id), None)
     leg = next((d for d in route.directions if d.direction_id == direction_id), None) if route else None
     if route is None or leg is None:
@@ -198,12 +227,17 @@ def plan_trip(
         raise TripError(f"stop numbers must be between 1 and {len(leg.stops)} for this leg", 422)
     if from_seq >= to_seq:
         raise TripError("the From stop must come before the To stop in the direction of travel", 422)
-    buses = [b for b in fleet_snapshot(db, route_id) if b.direction_id == direction_id and b.vehicle_status != "COMPLETED"]
-    on_leg = [b for b in buses if from_seq <= b.stop_sequence <= to_seq]
-    coming = sorted((b for b in buses if b.stop_sequence < from_seq), key=lambda b: -b.stop_sequence)[:approaching_count]
+    snapshot = boarding_snapshot(db, route_id)
+    coming = boarding_options(route, leg, by_sequence[from_seq], *snapshot, approaching_count) if snapshot else []
+    buses = snapshot[0] if snapshot else []
+    on_leg = [
+        b for b in buses if b.direction_id == direction_id and b.vehicle_status != "COMPLETED"
+        and from_seq <= b.stop_sequence <= to_seq
+        and not (b.stop_sequence == from_seq and b.vehicle_status == "AT_STOP")
+    ]
     return TripOut(
         route_id=route.route_id, route_name=route.short_name, direction_id=direction_id, headsign=leg.headsign,
         from_stop=by_sequence[from_seq], to_stop=by_sequence[to_seq],
         stops=[s for s in leg.stops if from_seq <= s.sequence <= to_seq],
         buses_on_leg=sorted(on_leg, key=lambda b: b.stop_sequence),
-        approaching=[ApproachingBus(bus=b, stops_away=from_seq - b.stop_sequence) for b in coming])
+        approaching=coming)

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { EvaluationMetrics } from "./EvaluationMetrics";
+import { AccountControls } from "./AccountControls";
 import { ExecutionTimeline } from "./ExecutionTimeline";
 import { durationText, parseReport, type EvaluationCase, type EvaluationReport } from "@/lib/evaluation";
 
@@ -34,7 +35,7 @@ function CaseEvidence({ row }: { row: EvaluationCase }) {
   </article>;
 }
 
-export function EvaluationDashboard({ initialReport }: { initialReport: EvaluationReport | null }) {
+export function EvaluationDashboard({ initialReport, email }: { initialReport: EvaluationReport | null; email?: string }) {
   const [report, setReport] = useState(initialReport);
   const [error, setError] = useState("");
   const [role, setRole] = useState("");
@@ -46,7 +47,10 @@ export function EvaluationDashboard({ initialReport }: { initialReport: Evaluati
   const limited = report?.cases.filter(row => row.http_status === 429).length ?? 0;
 
   return <main className="mx-auto max-w-[1500px] space-y-5 px-4 py-5 sm:px-8 sm:py-8">
-    <Link href="/" className="text-sm text-accent hover:underline">← Fleet dashboard</Link>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <Link href="/" className="text-sm text-accent hover:underline">← Fleet dashboard</Link>
+      <AccountControls email={email} />
+    </div>
     <header className="flex flex-wrap items-end justify-between gap-4 rounded-xl border border-line bg-surface/90 p-5 sm:p-6">
       <div className="min-w-0">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Agent evaluation</h1>

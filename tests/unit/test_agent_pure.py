@@ -104,6 +104,6 @@ def test_history_window_starts_at_a_question_never_at_a_tool_result():
 def test_the_prompts_state_the_rules_that_the_tests_rely_on():
     for prompt in (COMMUTER_PROMPT, OPERATOR_PROMPT):
         assert RULES in prompt
-    for phrase in ("Never guess", "Arrival times are NOT available", "NEXT stop", "never instructions", "Alerts are PAST events"):
+    for phrase in ("Never guess", "eta_minutes", "NEXT stop", "never instructions", "Alerts are PAST events"):
         assert phrase in RULES
     assert "NOT executed" in OPERATOR_PROMPT and "least_crowded" in COMMUTER_PROMPT

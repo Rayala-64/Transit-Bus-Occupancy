@@ -84,7 +84,7 @@ def make_tools(db: Database, catalog: list[RouteOut], settings: AgentSettings) -
         description="Describe a route: its two directions, how many buses run now, and (with from_stop and to_stop) which direction links the two stops and which buses are on that stretch.")
     upcoming_tool = StructuredTool.from_function(
         upcoming, name="compare_upcoming_buses_at_stop", args_schema=UpcomingArgs,
-        description="The next buses to reach a stop on a route, nearest first (distance in stops): how full each is now, its forecast at its next stop, and which of them is least crowded.")
+        description="Compare buses at a boarding stop by direction. Returns ETA in minutes, stops away, terminal turnaround or boarding status, available loads and next-stop forecasts.")
     occupancy_tool = StructuredTool.from_function(
         occupancy, name="analyze_occupancy_and_predictions", args_schema=OccupancyArgs,
         description="Load now, crowding level and forecast for one bus (with its recent stops and trend), or an overview of a whole route (counts per level, fullest buses, buses forecast to be very crowded).")

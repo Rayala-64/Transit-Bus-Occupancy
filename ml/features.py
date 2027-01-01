@@ -28,7 +28,7 @@ import math
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, tzinfo
 from pathlib import Path
 from typing import Any
 
@@ -138,7 +138,9 @@ def load_leg_lengths(processed_dir: str | Path) -> dict[tuple[str, int], int]:
 class FeatureState:
     """Turns stop visits into feature rows, remembering just enough of the past."""
 
-    def __init__(self, leg_lengths: LegLengths) -> None:
+    def __init__(self, leg_lengths: LegLengths, *, service_timezone: tzinfo | None = None) -> None:
+        # Offline training already uses service hours. Live events arrive in UTC.
+        self._service_timezone = service_timezone
         self._leg_lengths = dict(leg_lengths)
         # (vehicle, direction) -> {stop_sequence: (time, boarding - alighting)}
         self._net_flow: dict[tuple[str, int], dict[int, tuple[datetime, int]]] = defaultdict(dict)
@@ -158,6 +160,9 @@ class FeatureState:
         if not 1 <= visit.stop_sequence <= num_stops:
             raise ValueError(f"stop_sequence {visit.stop_sequence} is outside 1..{num_stops} for {visit.route_id}")
 
+        local_time = visit.event_timestamp
+        if self._service_timezone is not None:
+            local_time = local_time.astimezone(self._service_timezone)
         net = visit.boarding_count - visit.alighting_count
         row = FeatureRow(
             event_id=visit.event_id, event_timestamp=visit.event_timestamp, vehicle_id=visit.vehicle_id,
@@ -166,7 +171,7 @@ class FeatureState:
             predictable=visit.stop_sequence <= num_stops - 2,
             current_occupancy_pct=100.0 * visit.current_occupancy / visit.total_capacity,
             current_stop_boarding=visit.boarding_count, current_stop_alighting=visit.alighting_count,
-            headway_sec=self._headway(visit), hour_of_day=visit.event_timestamp.hour,
+            headway_sec=self._headway(visit), hour_of_day=local_time.hour,
             recent_net_flow=net + self._earlier_net_flow(visit),
             stop_fraction=visit.stop_sequence / num_stops,
         )

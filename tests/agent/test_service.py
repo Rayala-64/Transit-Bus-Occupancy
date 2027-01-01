@@ -105,7 +105,9 @@ def test_upcoming_buses_are_nearest_first_with_loads_and_a_deterministic_least_c
     assert [(b["vehicle_id"], b["stops_away"]) for b in towards["buses"]] == [("BMTC_R9_01", 2), ("BMTC_R9_02", 10)]
     assert towards["buses"][0]["load_pct"] == 88 and towards["buses"][0]["load_level"] == "HIGH" and towards["buses"][0]["forecast_pct"] == 91
     assert towards["least_crowded"] == {"vehicle_id": "BMTC_R9_02", "basis": "forecast at its next stop", "value_pct": 33}
-    assert "Arrival times are not available" in out["note"]
+    # Default seed coordinates are off this stretch. Fall back to stops, never invent an ETA.
+    assert towards["buses"][0]["eta_minutes"] is None
+    assert towards["buses"][0]["boarding_status"] == "unavailable"
 
 
 def test_a_bus_standing_at_the_stop_counts_as_zero_stops_away(database, catalog, db, stops):
@@ -114,6 +116,41 @@ def test_a_bus_standing_at_the_stop_counts_as_zero_stops_away(database, catalog,
     out = service.upcoming_buses_at_stop(database, catalog, "V-335E", route.directions[0].stops[19].name)
     buses = [b for d in out["directions"] for b in d["buses"]]
     assert [(b["vehicle_id"], b["stops_away"]) for b in buses] == [("BMTC_R9_01", 0)]
+    assert buses[0]["eta_minutes"] == 0 and buses[0]["boarding_status"] == "boarding"
+
+
+def test_silk_board_turnaround_agrees_with_trip_api(database, catalog, db):
+    from backend.queries import plan_trip
+    from tests.api.seed import leg_stop_ids
+
+    inbound = leg_stop_ids(db, "1066", 0)
+    vehicle = "BMTC_R2_09"
+    put(db, "vehicle_telemetry", [
+        telemetry(inbound, vehicle, len(inbound), t, route="1066", status="COMPLETED") for t in (500, 560)
+    ])
+    put(db, "occupancy_state", [state(inbound, vehicle, len(inbound), 480, 0, route="1066")])
+    trip = plan_trip(database, catalog, "1066", 1, 1, 4)
+    assert len(trip.approaching) == 1 and not trip.buses_on_leg
+    option = trip.approaching[0]
+    assert option.eta_minutes == 1 and option.boarding_status == "turnaround"
+    out = service.upcoming_buses_at_stop(database, catalog, "500-D", "Central Silkboard")
+    assert out["stop"] == "Central Silk Board - Platform 2A"
+    assert len(out["directions"]) == 1
+    item = out["directions"][0]["buses"][0]
+    assert item["eta_minutes"] == option.eta_minutes and item["vehicle_id"] == vehicle
+    assert item["load_pct"] is None and item["forecast_pct"] is None
+
+    outbound = leg_stop_ids(db, "1066", 1)
+    put(db, "vehicle_telemetry", [
+        telemetry(outbound, vehicle, 1, 620, route="1066", direction=1, status="AT_STOP")
+    ])
+    trip = plan_trip(database, catalog, "1066", 1, 1, 4)
+    assert len(trip.approaching) == 1 and not trip.buses_on_leg
+    assert trip.approaching[0].boarding_status == "boarding"
+    assert trip.approaching[0].bus.occupancy_pct is None
+    put(db, "occupancy_state", [state(outbound, vehicle, 1, 620, 12, route="1066", direction=1)])
+    out = service.upcoming_buses_at_stop(database, catalog, "500-D", "Central Silk Board")
+    assert out["directions"][0]["buses"][0]["load_pct"] == 20
 
 
 def test_least_crowded_falls_back_to_current_load_when_forecasts_are_missing():
@@ -179,17 +216,17 @@ def test_headway_flags_bunching_gaps_and_late_buses_using_the_configured_limits(
 
 
 # ---------------------------------------------------------------- alerts
-def test_alerts_come_with_names_sim_clock_times_and_respect_the_route_filter(database, catalog, db, stops):
+def test_alerts_come_with_names_bengaluru_times_and_respect_the_route_filter(database, catalog, db, stops):
     put(db, "alerts", [alert(1, 300, stop_id=stops[4]), alert(2, 100, route="1066", stop_id=stops[2])])
     out = service.active_alerts(database, catalog)
-    assert out["count"] == 2 and out["alerts"][0]["time"] == "08:05" and out["alerts"][0]["stop"] and out["alerts"][0]["load_pct"] == 88
+    assert out["count"] == 2 and out["alerts"][0]["time"] == "13:35" and out["alerts"][0]["stop"] and out["alerts"][0]["load_pct"] == 88
     only = service.active_alerts(database, catalog, "500-D")
     assert only["count"] == 1 and only["route"] == "500-D"
     assert service.active_alerts(database, catalog, "nope")["ok"] is False
 
 
 def test_no_alerts_is_a_valid_empty_answer(database, catalog):
-    assert service.active_alerts(database, catalog) == {"ok": True, "count": 0, "route": "all routes", "alerts": [], "note": "Times are the simulator's clock."}
+    assert service.active_alerts(database, catalog) == {"ok": True, "count": 0, "route": "all routes", "alerts": [], "note": "Alert times are in Bengaluru local time (IST)."}
 
 
 # ---------------------------------------------------------------- proposing an action (never executes)

@@ -93,7 +93,7 @@ export function AssistantDrawer({ open, role, onClose }: { open: boolean; role: 
       <div className="flex items-center justify-between border-b border-line px-4 py-3">
         <div>
           <h2 className="text-base font-semibold">AI assistant</h2>
-          <p className="text-xs text-muted">Answering as: {role === "commuter" ? "Commuter" : "Operator"} (change it with the toggle at the top)</p>
+          <p className="text-xs text-muted">Answering as {role === "commuter" ? "Commuter" : "Operator"}</p>
         </div>
         <div className="flex gap-1">
           <button

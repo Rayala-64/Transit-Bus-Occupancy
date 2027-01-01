@@ -3,7 +3,7 @@
 import { ACTION_LABEL } from "@/lib/agent";
 import { api } from "@/lib/api";
 import { usePolling } from "@/lib/usePolling";
-import { simClock } from "./AlertFeed";
+import { localTime } from "@/lib/localTime";
 
 /** What operators decided on the assistant's proposals: the audit trail. */
 export function ActionLog() {
@@ -30,7 +30,7 @@ export function ActionLog() {
                   · {row.route_name ?? row.route_id}
                   {row.target_vehicle_id ? ` · ${row.target_vehicle_id}` : ""}
                   {row.target_stop_name ? ` · ${row.target_stop_name}` : ""}
-                  {row.sim_time ? ` · ${simClock(row.sim_time)}` : ""}
+                  {row.decided_at && <span title="Decision time (local)"> · {localTime(row.decided_at)}</span>}
                 </span>
               </span>
             </li>

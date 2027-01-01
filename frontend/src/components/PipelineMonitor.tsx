@@ -8,9 +8,10 @@ import { api } from "@/lib/api";
 import { addSample, averageRate, chartRows, describeDelay, sparkDelaySeconds, toSample, type Sample } from "@/lib/pipeline";
 import type { PipelineTopics, TopicInfo } from "@/types/transit";
 import { StoredDataCard } from "./StoredDataCard";
+import { AccountControls } from "./AccountControls";
 
 const POLL_MS = 2000;
-const COLOURS = ["#a78bfa", "#22d3ee", "#fbbf24", "#34d399", "#f472b6"]; // one per topic; red is not used so it never looks like "very crowded"
+const COLOURS = ["var(--color-accent)", "var(--chart-cyan)", "var(--chart-amber)", "var(--summary-low)", "var(--chart-pink)"]; // one per topic; red is not used so it never looks like "very crowded"
 
 const PURPOSE: Record<string, string> = {
   "vehicle-telemetry": "GPS position of each bus (from the simulator)",
@@ -81,7 +82,7 @@ function RateChart({ title, note, data, topics, unit }: { title: string; note: s
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
-              <CartesianGrid stroke="#28324d" vertical={false} />
+              <CartesianGrid stroke="var(--color-line)" vertical={false} />
               <XAxis dataKey="time" tick={{ fontSize: 11 }} minTickGap={40} />
               <YAxis tick={{ fontSize: 11 }} width={44} unit={unit} />
               <Tooltip />
@@ -97,7 +98,7 @@ function RateChart({ title, note, data, topics, unit }: { title: string; note: s
   );
 }
 
-export function PipelineMonitor() {
+export function PipelineMonitor({ email }: { email?: string }) {
   const [answer, setAnswer] = useState<PipelineTopics | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<Sample[]>([]);
@@ -131,14 +132,15 @@ export function PipelineMonitor() {
 
   return (
     <div className="min-h-screen">
-      <header className="flex h-14 items-center justify-between border-b border-line bg-surface px-4">
+      <header className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-line bg-surface px-4 py-2">
         <div className="flex items-center gap-4">
           <h1 className="text-base font-semibold">Pipeline monitor</h1>
-          <span className="text-sm text-muted">Kafka topics, partitions, offsets, throughput and lag</span>
+          <span className="hidden text-sm text-muted lg:inline">Kafka topics, partitions, offsets, throughput and lag</span>
         </div>
         <Link href="/" className="rounded-md border border-line px-3 py-1.5 text-sm hover:bg-bg">
           ← Back to the dashboard
         </Link>
+        <AccountControls email={email} />
       </header>
 
       <main className="mx-auto max-w-5xl space-y-4 p-4">

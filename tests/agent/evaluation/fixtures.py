@@ -23,6 +23,10 @@ def seed_snapshot(db, stops, variant):
                  direction=direction, status="COMPLETED" if variant == "completed" else "IN_TRANSIT")
     spacing = {"boundary": (180, 900), "two_bunched": (120, 140)}.get(variant, (120, 960))
     with db.cursor() as cursor:
+        if variant == "eta":
+            # Use the real geometry of the two stops the buses have just left.
+            cursor.execute("""UPDATE vehicle_telemetry t SET latitude = s.stop_lat, longitude = s.stop_lon
+                              FROM gtfs_stops s WHERE s.stop_id = t.current_stop_id""")
         for vehicle, headway in zip((A, B), spacing):
             cursor.execute("UPDATE occupancy_state SET headway_sec=%s WHERE vehicle_id=%s", (headway, vehicle))
     if variant in ("alerts", "recovered"):

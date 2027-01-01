@@ -42,6 +42,7 @@ from db.queries import recent_passenger_visits
 from db.windows import refresh_windows, window_bounds
 from ml.features import FeatureState, StopVisit
 from ml.model import OccupancyModel
+from simulator.clock import BENGALURU
 from simulator.models.kafka_config import KafkaSettings, load_kafka_config
 from simulator.models.pipeline_config import PipelineSettings, database_password, load_pipeline_config
 from streaming.enrichment import Enricher, visit_from_event
@@ -132,7 +133,8 @@ def build_enricher(settings: PipelineSettings, password: str) -> Enricher:
     for route_id, direction_id, sequence in next_stops:  # the longest stop number of a leg is its length
         key = (route_id, direction_id)
         leg_lengths[key] = max(leg_lengths.get(key, 0), sequence)
-    enricher = Enricher(FeatureState(leg_lengths), model, next_stops, settings.crowding)
+    state = FeatureState(leg_lengths, service_timezone=BENGALURU)
+    enricher = Enricher(state, model, next_stops, settings.crowding)
     seeded = enricher.seed(StopVisit.from_mapping(row) for row in stored)
     logger.info("model %s loaded; feature memory rebuilt from %d stored passenger events", model.version, seeded)
     return enricher

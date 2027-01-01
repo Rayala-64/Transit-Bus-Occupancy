@@ -153,7 +153,9 @@ class RouteAnalyticsOut(ApiModel):
 
 class ApproachingBus(ApiModel):
     bus: BusOut
-    stops_away: int  # how many stops before the "From" stop the bus is (no arrival time: none is stored)
+    stops_away: int
+    eta_minutes: int | None = None
+    boarding_status: Literal["approaching", "turnaround", "boarding", "unavailable"] = "approaching"
 
 
 class TripOut(ApiModel):
@@ -165,4 +167,4 @@ class TripOut(ApiModel):
     to_stop: StopOut
     stops: list[StopOut]  # From..To inclusive
     buses_on_leg: list[BusOut]  # between From and To right now
-    approaching: list[ApproachingBus]  # up to 3 nearest buses still before From, same route and direction
+    approaching: list[ApproachingBus]  # up to 3 buses the passenger can board, including terminal returns

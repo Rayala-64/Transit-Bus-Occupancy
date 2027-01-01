@@ -143,12 +143,28 @@ With the GTFS feed extracted into `data/gtfs_raw/`, build the processed route an
 
 ## 6. How to Run the Project
 
+### Local demo accounts
+
+Open [Log in](http://localhost:3000/login) and choose **Commuter** for the trip planner or **Operator** for the fleet dashboard. Public signup creates Commuters only.
+
+To set up or change a demo login, open a terminal in the project root with Node.js 24 and run the command for the desired role.
+
+```powershell
+npm --prefix frontend run demo:account -- operator
+npm --prefix frontend run demo:account -- commuter
+```
+
+Press Enter to keep the displayed email or type a new one. Enter your new password twice. Input is hidden. Changes take effect immediately and sign out that demo account. The local database in `frontend/.accounts/` is excluded from Git. Run the commands again to provision accounts on another machine.
+
 ### Option A: One-Click Demo (Windows)
 1. Ensure **Docker Desktop** is running.
 2. Double-click [`start_demo.bat`](start_demo.bat) (or run `.\start_demo.bat` in PowerShell).
-3. Confirm the prompt (`Y`). **Warning:** `start_demo.bat` resets previous demo data (topics, database tables, `checkpoints/`, and `data/quarantine/`) so Spark and the simulator start from a clean slate while keeping routes, stops, and the ML model.
-4. It automatically starts Kafka, TimescaleDB, the FastAPI backend, the Next.js frontend, Spark Streaming, and the 12-hour simulator (`10x` speed) in separate windows and opens Chrome at `http://localhost:3000`.
-5. To stop all demo windows and containers safely, run [`stop_demo.bat`](stop_demo.bat).
+3. The launcher starts Kafka, TimescaleDB, FastAPI, Next.js, Spark Streaming and the bus simulator. It opens Chrome at `http://localhost:3000`.
+4. To stop the demo, run [`stop_demo.bat`](stop_demo.bat). Subsequent launches reuse the real-time data and Spark progress.
+
+**Timing.** Live buses start at the device time and advance at 1×. A two-minute boarding estimate means about two real minutes. Bus locations update every five seconds, with a small processing delay. Event timestamps are stored in UTC. Dashboard times use the browser's time zone. Passenger demand, peak traffic, the model's hour feature and assistant alert times use Bengaluru time (IST).
+
+**Storage.** Accelerated runs can leave future timestamps in the stream. The live stack uses separate Compose volumes (`kafka-realtime` and `timescale-realtime`) and `checkpoints/realtime`. Earlier volumes (`kafka-data` and `timescale-data`) and checkpoints remain separate. Stop old processes before the first live launch.
 
 ---
 
@@ -159,7 +175,7 @@ You will use **5 terminals** (1 setup terminal + 4 long-running service terminal
 #### Terminal 1 — Infrastructure & Initialization
 Start Kafka and TimescaleDB, and ensure topics/tables exist:
 ```powershell
-docker compose up -d kafka timescaledb
+docker compose up -d --wait kafka timescaledb
 .venv\Scripts\python -m infra.kafka.create_topics
 .venv\Scripts\python -m db.apply_schema
 .venv\Scripts\python -m db.gtfs_reference
@@ -188,15 +204,15 @@ docker compose run --rm spark python -m streaming.spark_streaming_job
 
 #### Terminal 5 — Bus Simulator (Producer)
 ```powershell
-.venv\Scripts\python -m simulator.controller --config config\sim_demo.yaml --publish --defects --hours 12
+.venv\Scripts\python -m simulator.controller --config config\sim_demo.yaml --publish
 ```
-*(Use `--no-wait` to emit events as fast as possible without real-time pacing, or `--dry-run` to print events to console without Kafka.)*
+Use `--interactive` for pause, resume, reset and stop. Resume preserves bus positions and resynchronizes the clock. The `--no-wait` flag is restricted to offline `--dry-run` fixtures.
 **Expected output:** Warm-up log (`warm-up done: ... 30 buses ready`) followed by live buses appearing on the map within 1–2 minutes.
 
 ### Accessing & Stopping Services Safely
 - **Dashboard URL:** `http://localhost:3000`
 - **API Docs URL:** `http://localhost:8000/docs`
-- **Stop manual processes:** Press `Ctrl+C` in Terminals 2–5, then run `docker compose down` (keeps data) or `docker compose down -v` (wipes all volumes).
+- **Stop manual processes:** Press `Ctrl+C` in Terminals 2–5, then run `docker compose down` to keep the data.
 
 ---
 

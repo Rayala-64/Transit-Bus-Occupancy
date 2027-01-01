@@ -115,6 +115,8 @@ export interface RouteAnalytics {
 export interface ApproachingBus {
   bus: Bus;
   stops_away: number;
+  eta_minutes?: number | null;
+  boarding_status?: "approaching" | "turnaround" | "boarding" | "unavailable";
 }
 
 export interface Trip {

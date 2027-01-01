@@ -14,7 +14,7 @@ router = APIRouter(prefix="/api", tags=["system"])
 
 @router.get("/health", response_model=HealthOut)
 def health(db: Database = Depends(get_db)):
-    """Never 503: reports whether the database is reachable and when the newest bus event happened (simulator clock)."""
+    """Never 503: reports database connectivity and the newest bus event time in UTC."""
     try:
         return HealthOut(status="ok", db="up", latest_event_time=latest_event_time(db))
     except DatabaseUnavailable:

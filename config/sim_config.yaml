@@ -7,8 +7,8 @@
 simulation:
   seed: 42
   tick_seconds: 5
-  start_time: "08:00"
-  speed_multiplier: 1 # allowed: 1, 5, 10
+  start_time: "08:00" # offline fixtures and training only
+  speed_multiplier: 1 # live runs always follow the device
 
 gtfs:
   # Unofficial community feed built from the Namma BMTC app (ODbL licence).

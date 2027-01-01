@@ -144,6 +144,19 @@ def test_trip_lists_buses_on_the_leg_and_the_nearest_approaching_ones(client, db
         ("BMTC_R9_03", 1), ("BMTC_R9_05", 2), ("BMTC_R9_04", 7)]
 
 
+def test_boarding_bus_is_not_already_ahead(client, db, stops):
+    put(db, "vehicle_telemetry", [
+        telemetry(stops, "BMTC_R9_01", 10, 500, status="AT_STOP"),
+        telemetry(stops, "BMTC_R9_02", 10, 500, status="IN_TRANSIT"),
+    ])
+    body = trip(client).json()
+    assert [b["vehicle_id"] for b in body["buses_on_leg"]] == ["BMTC_R9_02"]
+    assert len(body["approaching"]) == 1
+    option = body["approaching"][0]
+    assert option["bus"]["vehicle_id"] == "BMTC_R9_01"
+    assert option["boarding_status"] == "boarding" and option["eta_minutes"] == 0
+
+
 def test_trip_with_no_buses_is_an_empty_but_valid_answer(client, stops):
     body = trip(client).json()
     assert body["buses_on_leg"] == [] and body["approaching"] == [] and len(body["stops"]) == 11
